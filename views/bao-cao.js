@@ -77,9 +77,10 @@ export async function hien(ctx, main) {
         taiXuong(`Bieu-01-${tenTep(ky, 'xu-phat')}.docx`, await taoBieu01Docx(mau, b), MIME_DOCX);
       } else {
         const { taoBaoCaoThangDocx } = await import('../xuat/docx.js');
+        const mauBc = await (await fetch(new URL('../mau/bao-cao-thang.docx', import.meta.url))).arrayBuffer();
         const ngoai = {};
         for (const r of (await ctx.api.lay('bao_cao_ngoai')).filter((x) => x.ky_tu === ky.tu && x.ky_den === ky.den)) ngoai[r.loai] = r.noi_dung;
-        taiXuong(`Bao-cao-${tenTep(ky, 'thang')}.docx`, await taoBaoCaoThangDocx({ ky, pl3: tinhPhuLuc3(dsVu, ky), ngoai }), MIME_DOCX);
+        taiXuong(`Bao-cao-${tenTep(ky, 'thang')}.docx`, await taoBaoCaoThangDocx(mauBc, { ky, pl3: tinhPhuLuc3(dsVu, ky), ngoai }), MIME_DOCX);
       }
       ctx.thongBao('Đã tạo tệp — xem trong thư mục Tải xuống.');
     } catch (e) { ctx.thongBao(`Không xuất được: ${e.message}`, 'loi'); console.error(e); }
