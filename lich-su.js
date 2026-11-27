@@ -1,0 +1,55 @@
+// Hiển thị nhật ký (dùng ở màn Nhật ký và hộp "Lịch sử" của từng vụ).
+import { h, gioVN } from './dom.js';
+import { NHAN, hienGiaTri } from './truong.js';
+
+export const NHAN_HANH_DONG = {
+  gui_de_nghi_them: 'Gửi đề nghị thêm vụ', gui_de_nghi_sua: 'Gửi đề nghị sửa vụ', gui_de_nghi_huy: 'Gửi đề nghị huỷ vụ',
+  rut_de_nghi: 'Rút đề nghị', tra_lai: 'Trả lại đề nghị',
+  duyet_them: 'Duyệt: thêm vụ', duyet_sua: 'Duyệt: sửa vụ', duyet_huy: 'Duyệt: huỷ vụ', nhap_ban_dau: 'Nhập ban đầu',
+  khoa_ky: 'Khoá kỳ', mo_khoa: 'Mở khoá kỳ', luu_bao_cao_ngoai: 'Lưu phần báo cáo ngoài xử phạt',
+  them_tai_khoan: 'Thêm tài khoản', sua_tai_khoan: 'Sửa tài khoản', dat_don_vi: 'Cập nhật đơn vị',
+};
+
+export const NHAN_PHAN_NGOAI = { so_cuoc_kiem_tra: 'Số cuộc kiểm tra', phu_luc_1: 'Phụ lục 1 — kế hoạch kiểm tra', phu_luc_2: 'Phụ lục 2 — thực hiện kế hoạch', tiep_dan: 'Tiếp công dân, khiếu nại, tố cáo' };
+
+const BO_QUA = new Set(['id', 'ma_vu', 'don_vi', 'trang_thai', 'nhap_ban_dau', 'version', 'tao_luc', 'cap_nhat_luc']);
+
+/** Danh sách dòng chữ mô tả thay đổi giữa truoc/sau của một dòng nhật ký. */
+export function tomTatThayDoi(r) {
+  const truoc = r.truoc || null;
+  const sau = r.sau || null;
+  if (r.hanh_dong === 'duyet_huy') return ['Chuyển sang trạng thái ĐÃ HUỶ'];
+  if (r.hanh_dong === 'khoa_ky' && sau?.den_ngay) return [`Chốt số liệu đến hết ngày ${String(sau.den_ngay).slice(8, 10)}/${String(sau.den_ngay).slice(5, 7)}/${String(sau.den_ngay).slice(0, 4)}`];
+  if (r.hanh_dong === 'mo_khoa' && truoc?.den_ngay) return [`Mở khoá mốc chốt đến hết ngày ${String(truoc.den_ngay).slice(8, 10)}/${String(truoc.den_ngay).slice(5, 7)}/${String(truoc.den_ngay).slice(0, 4)}`];
+  if (r.hanh_dong === 'luu_bao_cao_ngoai' && sau?.loai) return [`Phần "${NHAN_PHAN_NGOAI[sau.loai] || sau.loai}" — kỳ ${String(sau.ky_tu).slice(8, 10)}/${String(sau.ky_tu).slice(5, 7)}/${String(sau.ky_tu).slice(0, 4)} đến ${String(sau.ky_den).slice(8, 10)}/${String(sau.ky_den).slice(5, 7)}/${String(sau.ky_den).slice(0, 4)}`];
+  if (r.hanh_dong === 'them_tai_khoan' && sau?.email) return [`${sau.email} (${sau.vai})`];
+  if (r.hanh_dong === 'sua_tai_khoan' && truoc?.email) return [`${truoc.email}: ${truoc.vai}${truoc.dang_dung ? '' : ' (đang tắt)'} → ${sau?.vai}${sau?.dang_dung === false ? ' (tắt)' : ''}`];
+  if (sau && !truoc) {
+    if (r.hanh_dong === 'duyet_them' || r.hanh_dong === 'nhap_ban_dau') return [`Tạo vụ ${sau.ma_vu || ''}`];
+    return Object.entries(sau).filter(([k]) => NHAN[k]).map(([k, v]) => `${NHAN[k]}: ${hienGiaTri(k, v)}`);
+  }
+  if (sau && truoc) {
+    const kq = [];
+    for (const k of Object.keys(sau)) {
+      if (BO_QUA.has(k) && k !== 'ma_vu') continue;
+      if (JSON.stringify(sau[k] ?? null) === JSON.stringify(truoc[k] ?? null)) continue;
+      if (k === 'ma_vu') { kq.push(`Mã vụ: ${truoc[k]} → ${sau[k]}`); continue; }
+      if (!NHAN[k]) continue;
+      kq.push(`${NHAN[k]}: ${hienGiaTri(k, truoc[k]) || '(trống)'} → ${hienGiaTri(k, sau[k]) || '(trống)'}`);
+    }
+    return kq;
+  }
+  return [];
+}
+
+/** Bảng nhật ký. */
+export function bangNhatKy(ds) {
+  return h('div', { class: 'cuon' }, h('table', {},
+    h('thead', {}, h('tr', {}, ['Thời gian', 'Ai', 'Việc', 'Vụ', 'Thay đổi / lý do'].map((t) => h('th', {}, t)))),
+    h('tbody', {}, ds.map((r) => h('tr', {},
+      h('td', {}, gioVN(r.thoi_gian)),
+      h('td', {}, r.nguoi || ''),
+      h('td', {}, NHAN_HANH_DONG[r.hanh_dong] || r.hanh_dong),
+      h('td', {}, r.ma_vu || ''),
+      h('td', {}, tomTatThayDoi(r).map((d) => h('div', {}, d)), r.ly_do ? h('div', { class: 'nhat' }, `Lý do: ${r.ly_do}`) : null))))));
+}
