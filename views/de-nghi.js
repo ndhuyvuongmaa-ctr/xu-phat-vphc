@@ -1,6 +1,6 @@
-// Đề nghị của đơn vị: xem trạng thái chờ / đã duyệt / bị trả lại (kèm lý do) và rút đề nghị chưa duyệt.
-import { h, gioVN } from '../dom.js';
-import { NHAN_LOAI_DN, NHAN_TRANG_THAI_DN, NHAN } from '../truong.js';
+// Hồ sơ đơn vị đã gửi (XP-R2-2, chữ trung tính): Đã gửi / Đã nhận / Cần bổ sung (kèm lý do) và rút hồ sơ chưa được nhận.
+import { h, gioVN, dauTrang } from '../dom.js';
+import { NHAN_LOAI_DV as NHAN_LOAI_DN, NHAN_TRANG_THAI_DV as NHAN_TRANG_THAI_DN, NHAN } from '../truong.js';
 import { moFormDeNghi } from '../form-de-nghi.js';
 import { gopLanNop } from '../bao-cao/index.js';
 
@@ -21,21 +21,21 @@ export async function hien(ctx, main) {
     : d.loai === 'huy' ? '' : Object.keys(d.du_lieu).map((k) => NHAN[k] || k).join(', ');
 
   main.append(h('div', { class: 'the' },
-    h('h2', {}, `Đề nghị của đơn vị ${ctx.nguoi.don_vi}`),
-    ds.length === 0 ? h('p', { class: 'nhat' }, 'Chưa có đề nghị nào.') : h('div', { class: 'cuon' }, h('table', {},
-      h('thead', {}, h('tr', {}, ['Gửi lúc', 'Việc', 'Vụ', 'Nội dung', 'Lý do gửi', 'Trạng thái', ''].map((t) => h('th', {}, t)))),
+    dauTrang('Theo dõi xử lý', `Hồ sơ đơn vị ${ctx.nguoi.don_vi} đã gửi`, 'Hồ sơ vào sổ khi pháp chế nhận. Hồ sơ "Cần bổ sung" bấm "Sửa & gửi lại".'),
+    ds.length === 0 ? h('p', { class: 'nhat' }, 'Chưa gửi hồ sơ nào.') : h('div', { class: 'cuon' }, h('table', {},
+      h('thead', {}, h('tr', {}, ['Gửi lúc', 'Việc', 'Vụ', 'Nội dung', 'Lý do / ghi chú', 'Trạng thái', ''].map((t) => h('th', {}, t)))),
       h('tbody', {}, ds.map((d) => h('tr', {},
         h('td', {}, gioVN(d.gui_luc)),
         h('td', {}, NHAN_LOAI_DN[d.loai]),
-        h('td', {}, maVu[d.vu_id] || (d.vu_truoc && d.vu_truoc.ma_vu) || '(vụ mới)'),
-        h('td', {}, moTa(d)),
-        h('td', {}, d.ly_do),
-        h('td', {}, h('span', { class: `nhan ${LOP[d.trang_thai]}` }, NHAN_TRANG_THAI_DN[d.trang_thai]),
-          d.trang_thai === 'tra_lai' ? h('div', { class: 'hop loi' }, `Lý do trả lại: ${d.ly_do_tra_lai}`) : null,
+        h('td', { class: 'ma' }, maVu[d.vu_id] || (d.vu_truoc && d.vu_truoc.ma_vu) || '(vụ mới)'),
+        h('td', { class: 'dai' }, moTa(d)),
+        h('td', { class: 'dai' }, d.ly_do),
+        h('td', { class: 'tt' }, h('span', { class: `nhan ${LOP[d.trang_thai]}` }, NHAN_TRANG_THAI_DN[d.trang_thai]),
+          d.trang_thai === 'tra_lai' ? h('div', { class: 'hop loi' }, `Cần bổ sung: ${d.ly_do_tra_lai}`) : null,
           d.canh_bao?.length && d.trang_thai === 'cho' ? h('div', { class: 'nhat' }, `Cảnh báo: ${d.canh_bao.join('; ')}`) : null),
         h('td', {}, d.trang_thai === 'tra_lai' && d.loai !== 'huy' ? h('button', { class: 'nho chinh', onclick: () => guiLai(d) }, 'Sửa & gửi lại') : null,
           d.trang_thai === 'cho' ? h('button', { class: 'nho', onclick: async () => {
-          if (!(await ctx.xacNhan('Rút đề nghị', `Rút đề nghị ${NHAN_LOAI_DN[d.loai].toLowerCase()} này? Bạn có thể sửa và gửi lại sau.`, 'Rút đề nghị'))) return;
-          if (await ctx.thucHien(() => ctx.api.rpc('rut_de_nghi', { p_id: d.id })) !== undefined) { ctx.thongBao('Đã rút đề nghị. Bạn có thể sửa và gửi lại.'); ctx.lamMoi(); }
+          if (!(await ctx.xacNhan('Rút hồ sơ', `Rút hồ sơ "${NHAN_LOAI_DN[d.loai].toLowerCase()}" này? Bạn có thể sửa và gửi lại sau.`, 'Rút hồ sơ'))) return;
+          if (await ctx.thucHien(() => ctx.api.rpc('rut_de_nghi', { p_id: d.id })) !== undefined) { ctx.thongBao('Đã rút hồ sơ. Bạn có thể sửa và gửi lại.'); ctx.lamMoi(); }
         } }, 'Rút') : null))))))));
 }

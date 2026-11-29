@@ -86,7 +86,18 @@ async function napMauBaoCao() {
 /** Thêm tô vàng vào <w:rPr> (đặt sau sz/szCs, đúng thứ tự lược đồ Word). */
 const toVang = (rpr) => (rpr.includes('w:highlight') ? rpr : rpr.includes('<w:lang') ? rpr.replace('<w:lang', '<w:highlight w:val="yellow"/><w:lang') : rpr.replace('</w:rPr>', '<w:highlight w:val="yellow"/></w:rPr>'));
 
-/** Hàng gộp một ô cho bảng Phụ lục 1/2 khi chưa có số liệu: "Không" (chị đã nhập 0 cuộc kiểm tra) hoặc "Chưa nhập" tô vàng. */
+/** Hàng gộp một ô cho bảng Phụ lục 1/2 khi chưa có số liệu. XP-R2-5: mặc định giữ "Không" của mẫu (không tô vàng). */
+/** Thay cả một đoạn (khớp theo chữ ghép từ các đoạn chạy) bằng 1 đoạn chạy mới: giữ định dạng đoạn + chữ của đoạn chạy đầu, BỎ tô vàng. */
+function thayDoan(xml, khop, chuMoi) {
+  return xml.replace(/<w:p[ >](?:(?!<\/w:p>)[\s\S])*<\/w:p>/g, (p) => {
+    const chu = [...p.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join('');
+    if (!khop(chu)) return p;
+    const pPr = (p.match(/<w:pPr>[\s\S]*?<\/w:pPr>/) || [''])[0];
+    const rPr = ((p.match(/<w:r>(<w:rPr>[\s\S]*?<\/w:rPr>)/) || [])[1] || '').replace(/<w:highlight [^>]*\/>/g, '').replace(/<w:shd [^>]*\/>/g, '');
+    return `<w:p>${pPr}<w:r>${rPr}<w:t xml:space="preserve">${esc(chuMoi).replace(/\{\{(\w+)\}\}/g, '{{$1}}')}</w:t></w:r></w:p>`;
+  });
+}
+
 function hangTrong(hangMau, chuaNhap) {
   if (!chuaNhap) return hangMau;
   return hangMau
@@ -100,7 +111,7 @@ function hangSoLieu(bangXml, dsHang) {
   const o = (w, t, vang) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${vang ? `<w:shd w:val="clear" w:color="auto" w:fill="${VANG}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t xml:space="preserve">${chuXml(t)}</w:t></w:r></w:p></w:tc>`;
   return dsHang.map((r, i) => `<w:tr><w:trPr><w:trHeight w:val="525" w:hRule="atLeast"/></w:trPr>${o(rong[0], String(i + 1), false)}${rong.slice(1).map((w, j) => {
     const g = String(r[j] ?? '').trim();
-    return o(w, g, !g && j < rong.length - 2);
+    return o(w, g, false);   // XP-R2-5: ô trống để trống, không tô vàng (chỉ còn số CV / ngày ký / người ký tô vàng)
   }).join('')}</w:tr>`).join('');
 }
 
@@ -130,7 +141,7 @@ export async function taoBaoCaoThangDocx(mau, d) {
     const hang = t.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g);
     const co = Array.isArray(dsHang) && dsHang.length > 0;
     if (co) return t.replace(hang[1], () => hangSoLieu(t, dsHang));
-    return t.replace(hang[1], () => hangTrong(hang[1], !(coSoKT && Number(soKT) === 0)));
+    return t.replace(hang[1], () => hangTrong(hang[1], false));   // XP-R2-5: chưa nhập = "Không"
   };
   const moi1 = dienBangTuDo(bang[0], ngoai.phu_luc_1?.hang);
   const moi2 = dienBangTuDo(bang[1], ngoai.phu_luc_2?.hang);
@@ -144,7 +155,7 @@ export async function taoBaoCaoThangDocx(mau, d) {
   moi3 = moi3.replace(mau3, () => hangMoi.join(''));
   xml = xml.replace(bang[0], () => moi1).replace(bang[1], () => moi2).replace(bang[2], () => moi3);
 
-  // ----- 2) Đề cương tiếp công dân: có nội dung thì thay cả khối mẫu; chưa có thì giữ khối mẫu (ô vàng) -----
+  // ----- 2) Đề cương tiếp công dân: có nội dung thì thay cả khối mẫu; chưa có thì giữ khung mẫu, các chỗ trống ghi "Không" (XP-R2-5) -----
   if (String(tiepDan ?? '').trim()) {
     const viTri = xml.indexOf('1. Công tác tiếp công dân');
     const dau = Math.max(xml.lastIndexOf('<w:p>', viTri), xml.lastIndexOf('<w:p ', viTri));
@@ -152,10 +163,14 @@ export async function taoBaoCaoThangDocx(mau, d) {
     if (viTri < 0 || dau < 0 || cuoi < dau) throw new Error('Không tìm thấy khối đề cương tiếp công dân trong mẫu');
     const dong = String(tiepDan).split(/\r?\n/).map((l) => `<w:p><w:pPr><w:spacing w:line="360" w:lineRule="auto"/><w:jc w:val="both"/></w:pPr><w:r><w:rPr><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:t xml:space="preserve">${chuXml(l)}</w:t></w:r></w:p>`);
     xml = xml.slice(0, dau) + dong.join('') + xml.slice(cuoi);
+  } else {
+    xml = thayDoan(xml, (t) => t.trim() === '[Chưa nhập]', 'Không');
+    xml = thayDoan(xml, (t) => /tiếp nhận được\s*…+\s*đơn phản ánh/.test(t), 'Trong {{KY_NHAN}} (từ ngày {{TU}} - {{DEN}}), Cảng vụ HKMT không tiếp nhận đơn phản ánh nào.');
+    xml = thayDoan(xml, (t) => /^\[Chưa nhập nội dung đề cương/.test(t.trim()), 'Không');
   }
 
   // ----- 3) Ô đánh dấu riêng một đoạn chạy {{!X}}: tô vàng khi hệ không có giá trị -----
-  const rieng = { SO_KT: coSoKT ? String(soKT) : '', SO_VU: String(d.pl3.tong_so_qd) };
+  const rieng = { SO_KT: coSoKT ? String(soKT) : 'Không', SO_VU: String(d.pl3.tong_so_qd) };   // XP-R2-5: chưa nhập = "Không"
   xml = xml.replace(/<w:r>(<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*<\/w:rPr>)?<w:t[^>]*>\{\{!(\w+)\}\}<\/w:t><\/w:r>/g, (_, rpr, ten) => {
     const gt = rieng[ten] ?? '';
     const r = rpr || '<w:rPr></w:rPr>';

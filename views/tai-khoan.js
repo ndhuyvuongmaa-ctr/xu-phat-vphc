@@ -1,5 +1,5 @@
 // Quản lý tài khoản + đơn vị (chỉ quản trị). Tài khoản khớp theo email Google.
-import { h, gioVN } from '../dom.js';
+import { h, gioVN, dauTrang } from '../dom.js';
 import { NHAN_VAI } from '../truong.js';
 
 export async function hien(ctx, main) {
@@ -40,7 +40,7 @@ export async function hien(ctx, main) {
   const tenO = h('input', { type: 'text', placeholder: 'Tên đơn vị', 'aria-label': 'Tên đơn vị', style: 'min-width:260px' });
 
   main.append(
-    h('div', { class: 'the' }, h('h2', {}, 'Tài khoản'),
+    h('div', { class: 'the' }, dauTrang('Quản trị', 'Tài khoản & phân quyền'),
       h('p', { class: 'nhat' }, 'Chỉ quản trị thêm / sửa. Khi chưa có tên trong danh sách thì người đó đăng nhập vẫn không thấy gì. Số tài khoản tăng giảm tuỳ ý; không xoá, chỉ tắt "đang dùng".'),
       them(),
       h('div', { class: 'cuon' }, h('table', {},

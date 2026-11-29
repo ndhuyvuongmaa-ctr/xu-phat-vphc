@@ -1,20 +1,54 @@
 // Khung ứng dụng: đăng nhập, thanh điều hướng theo vai, các tiện ích dùng chung (thông báo, hộp thoại).
-import { h, xoa, dat } from './dom.js';
+import { h, xoa, dat, bieuTuong } from './dom.js';
 import { NHAN_VAI } from './truong.js';
 
+// Mỗi màn thuộc 1 trong 4 nhóm trên thanh ngang (theo bản Stitch); trong nhóm có tab con.
+// Đường dẫn cũ (#/vu, #/duyet, #/khoa…) giữ nguyên nên quyền và liên kết không đổi.
 const MAN_HINH = {
-  vu:         { nhan: 'Danh sách vụ',      vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/vu.js') },
-  de_nghi:    { nhan: 'Đề nghị của tôi',   vai: ['nguoi_nhap'],                            tai: () => import('./views/de-nghi.js') },
-  duyet:      { nhan: 'Chờ duyệt',         vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/duyet.js') },
-  khoa:       { nhan: 'Khoá kỳ',           vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/khoa.js') },
-  bao_cao:    { nhan: 'Báo cáo',           vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/bao-cao.js') },
-  nhat_ky:    { nhan: 'Nhật ký',           vai: ['nguoi_duyet', 'quan_tri', 'nguoi_nhap'], tai: () => import('./views/nhat-ky.js') },
-  tai_khoan:  { nhan: 'Tài khoản',         vai: ['quan_tri'],                              tai: () => import('./views/tai-khoan.js') },
+  vu:         { nhan: 'Hồ sơ vi phạm',           nhom: 'nhap',    vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/vu.js') },
+  de_nghi:    { nhan: 'Hồ sơ đã gửi',      nhom: 'nhap',    vai: ['nguoi_nhap'],                            tai: () => import('./views/de-nghi.js') },
+  duyet:      { nhan: 'Hồ sơ chờ duyệt',         nhom: 'nhap',    vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/duyet.js') },
+  tong_quan:  { nhan: 'Tổng hợp số liệu',        nhom: 'tong',    vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/tong-quan.js') },
+  bao_cao:    { nhan: 'Báo cáo theo mẫu',        nhom: 'bao_cao', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/bao-cao.js') },
+  khoa:       { nhan: 'Chốt số liệu kỳ',         nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/khoa.js') },
+  nhat_ky:    { nhan: 'Nhật ký hệ thống',        nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri', 'nguoi_nhap'], tai: () => import('./views/nhat-ky.js') },
+  danh_muc:   { nhan: 'Danh mục hành vi',        nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/danh-muc.js') },
+  tai_khoan:  { nhan: 'Tài khoản & phân quyền',  nhom: 'cai_dat', vai: ['quan_tri'],                              tai: () => import('./views/tai-khoan.js') },
 };
-const MAN_DAU_THEO_VAI = { nguoi_nhap: 'vu', nguoi_duyet: 'duyet', quan_tri: 'duyet' };
+const NHOM = [
+  { ma: 'nhap', nhan: 'Nhập liệu hồ sơ' },
+  { ma: 'tong', nhan: 'Tổng hợp số liệu' },
+  { ma: 'bao_cao', nhan: 'Báo cáo theo mẫu' },
+  { ma: 'cai_dat', nhan: 'Cài đặt hệ thống' },
+];
+const MAN_DAU_THEO_VAI = { nguoi_nhap: 'tong_quan', nguoi_duyet: 'tong_quan', quan_tri: 'tong_quan' };
+const manCuaNhom = (nhom, vai) => Object.entries(MAN_HINH).filter(([, m]) => m.nhom === nhom && m.vai.includes(vai)).map(([ten]) => ten);
+
+// ---------- Cỡ hiển thị (mặc định 125% trên màn hình rộng; điện thoại giữ 100%) ----------
+const KHOA_CO = 'xp_co_hien_thi';
+const layCoHienThi = () => Number(localStorage.getItem(KHOA_CO) || '1.25');
+function apDungCo() {
+  const co = layCoHienThi();
+  document.documentElement.style.zoom = window.innerWidth >= 1024 ? String(co) : '';
+}
+apDungCo();
+window.addEventListener('resize', apDungCo);
+
+// ---------- Không gian làm việc (XP-R2-7): giao diện + mật độ bảng, lưu trên máy từng người ----------
+// Giao diện = bộ biến CSS gắn theo html[data-giao-dien]; thêm giao diện mới chỉ cần thêm 1 khối biến trong styles.css + 1 dòng ở đây.
+const GIAO_DIEN = [['giay-tim', 'Giấy – tím']];
+const KG = { giao_dien: ['xp_giao_dien', 'giay-tim'], mat_do: ['xp_mat_do', 'gon'] };
+const layKG = (k) => localStorage.getItem(KG[k][0]) || KG[k][1];
+function apDungKG() {
+  document.documentElement.dataset.giaoDien = layKG('giao_dien');
+  document.documentElement.dataset.matDo = layKG('mat_do');
+}
+apDungKG();
 
 const goc = document.getElementById('goc');
 const ctx = { api: null, nguoi: null, donVi: [] };
+ctx.coHienThi = { lay: layCoHienThi, dat: (co) => { localStorage.setItem(KHOA_CO, String(co)); apDungCo(); } };
+ctx.khongGian = { lay: layKG, dat: (k, v) => { localStorage.setItem(KG[k][0], v); apDungKG(); }, giaoDien: GIAO_DIEN };
 
 // ---------- Tiện ích dùng chung ----------
 const khungThongBao = h('div', { id: 'thong-bao' });
@@ -27,10 +61,10 @@ ctx.thongBao = (noiDung, loai = 'ok') => {
 };
 
 /** Hộp thoại. Trả về { dong() }. */
-ctx.hopThoai = ({ tieuDe, than, nut = [] }) => {
+ctx.hopThoai = ({ tieuDe, than, nut = [], lop = '' }) => {
   const dong = () => phu.remove();
   const phu = h('div', { class: 'phu' },
-    h('div', { class: 'hop-thoai', role: 'dialog', 'aria-label': tieuDe },
+    h('div', { class: `hop-thoai ${lop}`, role: 'dialog', 'aria-label': tieuDe },
       h('header', {}, h('h3', {}, tieuDe), h('button', { class: 'nho', type: 'button', onclick: dong, 'aria-label': 'Đóng' }, '✕')),
       h('div', { class: 'than' }, than),
       nut.length ? h('footer', {}, nut) : null));
@@ -80,15 +114,26 @@ async function dungManHinh() {
   const ten = (location.hash.match(/^#\/([a-z_]+)/) || [])[1];
   const vai = ctx.nguoi?.vai;
   let man = MAN_HINH[ten];
-  if (!man || !man.vai.includes(vai)) { ctx.diDen(MAN_DAU_THEO_VAI[vai] || 'vu'); return; }
+  if (!man || !man.vai.includes(vai)) { ctx.diDen(MAN_DAU_THEO_VAI[vai] || 'tong_quan'); return; }
   cheDangDung = ten;
   const main = document.getElementById('noi-dung');
   xoa(main).append(h('p', { class: 'dang-tai' }, 'Đang tải…'));
   try {
     ctx.donVi = await ctx.api.lay('don_vi', { sapXep: 'ma' });
     const mod = await man.tai();
+    const cung = manCuaNhom(man.nhom, vai);
+    const tabCon = cung.length > 1
+      ? h('nav', { class: 'tab-con', 'aria-label': 'Mục con' }, cung.map((t) => h('a', { href: `#/${t}`, 'data-man': t, class: t === ten ? 'dang' : '' }, bieuTuong(t === 'vu' ? 'vu' : t === 'duyet' ? 'cho' : t === 'de_nghi' ? 'nhap' : t === 'danh_muc' ? 'qd' : t, 16), MAN_HINH[t].nhan)))
+      : null;
+    const vung = h('div', { class: 'vung-man' });
     xoa(main);
-    await mod.hien(ctx, main);
+    if (man.nhom === 'cai_dat') {
+      const { dungKhungCaiDat } = await import('./views/cai-dat.js');
+      await dungKhungCaiDat(ctx, main, tabCon, vung);
+    } else {
+      main.append(tabCon || '', vung);
+    }
+    await mod.hien(ctx, vung);
   } catch (e) {
     xoa(main).append(h('div', { class: 'hop loi' }, `Lỗi: ${e.message}`));
     console.error(e);
@@ -96,32 +141,52 @@ async function dungManHinh() {
   capNhatTab();
 }
 
+/** Bảng → card trên điện thoại: mỗi ô mang nhãn cột (CSS hiện bằng ::before). Chạy lại mỗi khi nội dung đổi. */
+function ganNhanBang(goc2) {
+  goc2.querySelectorAll('table:not(.bieu01):not(.giu)').forEach((t) => {
+    const nhan = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (td.tagName === 'TD' && !td.hasAttribute('data-nhan') && nhan[i] !== undefined) td.setAttribute('data-nhan', nhan[i]); }));
+  });
+}
+let quanSat = null;
+function batQuanSatBang() {
+  const main = document.getElementById('noi-dung');
+  if (!main) return;
+  quanSat?.disconnect();
+  quanSat = new MutationObserver(() => ganNhanBang(main));
+  quanSat.observe(main, { childList: true, subtree: true });
+  ganNhanBang(main);
+}
+
 function capNhatTab() {
-  document.querySelectorAll('nav.tab a').forEach((a) => a.classList.toggle('dang', a.dataset.man === cheDangDung));
+  const nhom = MAN_HINH[cheDangDung]?.nhom;
+  document.querySelectorAll('nav.tab a').forEach((a) => a.classList.toggle('dang', a.dataset.nhom === nhom));
   demChoDuyet();
 }
 
 async function demChoDuyet() {
-  const dau = document.querySelector('nav.tab a[data-man=duyet]');
-  if (!dau) return;
+  if (ctx.nguoi?.vai === 'nguoi_nhap') return;
   try {
     const ds = await ctx.api.lay('de_nghi');
     const n = ds.filter((d) => d.trang_thai === 'cho').length;
-    dau.querySelector('.dem')?.remove();
-    if (n) dau.append(h('span', { class: 'dem' }, n));
+    for (const dau of document.querySelectorAll('nav.tab a[data-nhom=nhap], nav.tab-con a[data-man=duyet]')) {
+      dau.querySelector('.dem')?.remove();
+      if (n) dau.append(h('span', { class: 'dem' }, n));
+    }
   } catch { /* bỏ qua */ }
 }
 
 function dungKhung() {
   const { nguoi, api } = ctx;
-  const tabs = Object.entries(MAN_HINH).filter(([, m]) => m.vai.includes(nguoi.vai));
   const chonNguoi = api.che_do === 'gia_lap'
     ? h('select', { 'aria-label': 'Đăng nhập thử như', onchange: async (e) => { await api.dangNhap(e.target.value); await vaoPhien(); } },
         api.taiKhoanThu.map((t) => h('option', { value: t.email, selected: t.email === api.emailHienTai() }, t.ten)))
     : null;
   dat(goc,
+    h('div', { class: 'khung-tren' },
     h('div', { class: 'dau' },
-      h('h1', {}, 'Sổ theo dõi xử phạt vi phạm hành chính — Cảng vụ HK miền Trung'),
+      h('div', { class: 'thuong-hieu' }, h('span', { class: 'logo', 'aria-hidden': 'true' }, bieuTuong('khien', 20)),
+        h('div', {}, h('h1', {}, 'Sổ theo dõi xử phạt VPHC'), h('span', { class: 'nhat' }, 'Cảng vụ Hàng không miền Trung · Pháp chế'))),
       h('div', { class: 'nguoi' },
         chonNguoi ? ['Đăng nhập thử như:', chonNguoi] : h('span', {}, nguoi.email),
         h('span', { class: 'the-vai' }, NHAN_VAI[nguoi.vai] + (nguoi.don_vi ? ` · ${nguoi.don_vi}` : '')),
@@ -129,8 +194,10 @@ function dungKhung() {
     api.che_do === 'gia_lap'
       ? h('div', { class: 'banner-thu' }, 'CHẾ ĐỘ THỬ: dữ liệu giả, chạy ngay trong trình duyệt, chưa nối Supabase. Chọn người ở góc phải để thử từng vai.')
       : null,
-    h('nav', { class: 'tab' }, tabs.map(([ten, m]) => h('a', { href: `#/${ten}`, 'data-man': ten }, m.nhan))),
+    h('nav', { class: 'tab', 'aria-label': 'Chức năng chính' }, NHOM.map((n) => ({ ...n, man: manCuaNhom(n.ma, nguoi.vai) })).filter((n) => n.man.length)
+      .map((n) => h('a', { href: `#/${n.ma === 'tong' ? 'tong_quan' : n.man[0]}`, 'data-nhom': n.ma }, bieuTuong(n.ma), n.nhan)))),
     h('main', { id: 'noi-dung' }));
+  batQuanSatBang();
 }
 
 async function vaoPhien() {

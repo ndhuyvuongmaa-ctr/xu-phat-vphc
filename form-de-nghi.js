@@ -2,16 +2,17 @@
 import { h, xoa, tienVN } from './dom.js';
 import { TRUONG, LOAI_LAN_NOP } from './truong.js';
 import { bangNhatKy } from './lich-su.js';
+import { LY_DO_THEM } from './truong.js';
 
 // Các ô của vụ đã chốt kỳ VẪN được đề nghị đổi (kèm ngày sau ngày chốt)
 const MO_SAU_CHOT = new Set(['thi_hanh', 'ngay_thi_hanh', 'hoan_mien_giam', 'ngay_hoan_mien_giam', 'cuong_che', 'ngay_cuong_che', 'khieu_nai', 'ngay_khieu_nai']);
 const ngayKe = (iso) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
 /** Ô tiền: hiện dấu chấm nghìn khi gõ (ô chữ, không phải type=number nên lăn chuột không đổi số). */
-const gan_tien = (el) => { el.addEventListener('input', () => { const d = el.value.replace(/\D/g, ''); el.value = d ? tienVN(d) : ''; }); return el; };
+export const gan_tien = (el) => { el.addEventListener('input', () => { const d = el.value.replace(/\D/g, ''); el.value = d ? tienVN(d) : ''; }); return el; };
 const chuoiHoacNull = (s) => { const t = String(s ?? '').trim(); return t === '' ? null : t; };
 
 /** Chuẩn hoá để so sánh "ô này có đổi không". */
-function chuan(k, v, kieu) {
+export function chuan(k, v, kieu) {
   if (kieu === 'so') return Number(v) || 0;
   if (kieu === 'bool') return !!v;
   if (kieu === 'cot_khac') return v === undefined || v === null || v === '' ? null : Number(v);
@@ -19,7 +20,7 @@ function chuan(k, v, kieu) {
 }
 
 /** Danh sách lần nộp về dạng so sánh được (đã sắp xếp, số biên lai trống = null). */
-const chuanLanNop = (ds) => (ds || [])
+export const chuanLanNop = (ds) => (ds || [])
   .map((x) => ({ loai: x.loai, so_tien: Number(x.so_tien) || 0, ngay_nop: x.ngay_nop ? String(x.ngay_nop).slice(0, 10) : null, so_bien_lai: chuoiHoacNull(x.so_bien_lai) }))
   .sort((a, b) => `${a.ngay_nop}|${a.loai}|${a.so_tien}`.localeCompare(`${b.ngay_nop}|${b.loai}|${b.so_tien}`));
 
@@ -57,7 +58,7 @@ function dungO(t, giaTri, tuDong) {
 }
 
 /** Bảng nhập các lần nộp tiền (nhiều đợt). Ngày nộp bắt buộc. */
-function dungLanNop(dsBanDau, chot) {
+export function dungLanNop(dsBanDau, chot) {
   const thanh = h('div', {});
   const hang = [];
   const ve = () => {
@@ -87,7 +88,7 @@ function dungLanNop(dsBanDau, chot) {
     bienLai: h('input', { type: 'text', maxlength: 200, 'aria-label': 'Số biên lai', disabled: !!chot, value: x.so_bien_lai ?? '' }),
   }));
   ve();
-  const phanTu = h('fieldset', {}, h('legend', {}, 'Các lần nộp tiền'),
+  const phanTu = h('fieldset', {}, h('legend', {}, h('span', { class: 'so-muc' }, '05'), 'Các lần nộp tiền'),
     h('p', { class: 'nhat' }, 'Mỗi lần nộp ghi một dòng (nộp nhiều đợt thì thêm dòng). Ngày nộp bắt buộc — báo cáo cộng tiền theo ngày từng lần. Chỉ ghi khi vụ đã có quyết định.'),
     chot ? h('p', { class: 'hop cb' }, `Vụ thuộc kỳ đã chốt đến hết ngày ${chot.slice(8, 10)}/${chot.slice(5, 7)}/${chot.slice(0, 4)}: các lần nộp cũ giữ nguyên; chỉ được thêm lần nộp có ngày nộp sau ngày chốt.`) : null,
     thanh, h('button', { type: 'button', onclick: () => them() }, '+ Thêm lần nộp'));
@@ -95,6 +96,51 @@ function dungLanNop(dsBanDau, chot) {
     .map((x) => ({ loai: x.loai.value, so_tien: Number(String(x.soTien.value).replace(/[^\d]/g, '')) || 0, ngay_nop: x.ngay.value || null, so_bien_lai: chuoiHoacNull(x.bienLai.value) }))
     .filter((x) => x.so_tien || x.ngay_nop || x.so_bien_lai);   // dòng trống hoàn toàn thì bỏ
   return { phanTu, lay };
+}
+
+/** XP-R2-7: ô "Hành vi" gợi ý từ danh mục hành vi còn hiệu lực tại ngày lập biên bản; chọn xong tự điền căn cứ
+ *  (và bổ sung / khắc phục nếu đang trống). Vẫn gõ tự do được. Danh mục trống thì không hiện gì. */
+async function ganGoiYHanhVi(ctx, cac) {
+  let ds = [];
+  try { ds = await ctx.api.lay('danh_muc_hanh_vi'); } catch { return; }
+  if (!ds.length) return;
+  const o = cac.hanh_vi.phanTu.querySelector('textarea');
+  const ngayO = cac.ngay_bb.phanTu.querySelector('input');
+  const canCu = cac.can_cu.phanTu.querySelector('textarea, input');
+  const boSung = cac.phat_bo_sung.phanTu.querySelector('input');
+  const khacPhuc = cac.khac_phuc.phanTu.querySelector('input');
+  const hop = h('ul', { class: 'goi-y', role: 'listbox', 'aria-label': 'Gợi ý từ danh mục hành vi', hidden: true });
+  o.after(hop);
+  o.setAttribute('aria-autocomplete', 'list');
+  let dangChon = false;
+  const conHL = (r, ngay) => r.hieu_luc_tu <= ngay && (!r.het_hieu_luc || r.het_hieu_luc >= ngay);
+  const khung = (a, b) => (a == null && b == null ? '' : `${a != null ? tienVN(a) : '…'}–${b != null ? tienVN(b) : '…'}`);
+  const chon = (r) => {
+    o.value = r.mo_ta;
+    if (canCu) canCu.value = r.can_cu || canCu.value;
+    if (boSung && !boSung.value.trim() && r.bo_sung) boSung.value = r.bo_sung;
+    if (khacPhuc && !khacPhuc.value.trim() && r.khac_phuc) khacPhuc.value = r.khac_phuc;
+    hop.hidden = true;
+    dangChon = true; o.dispatchEvent(new Event('input', { bubbles: true })); dangChon = false;   // cập nhật tiến độ form, không mở lại gợi ý
+  };
+  const ve = () => {
+    const tu = o.value.trim().toLowerCase();
+    const ngay = ngayO?.value || new Date().toISOString().slice(0, 10);
+    const kq = tu.length < 2 ? [] : ds.filter((r) => conHL(r, ngay) && `${r.mo_ta} ${r.can_cu || ''}`.toLowerCase().includes(tu)).slice(0, 6);
+    xoa(hop);
+    kq.forEach((r) => hop.append(h('li', { role: 'option', tabindex: -1, onmousedown: (e) => { e.preventDefault(); chon(r); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); chon(r); } } },
+      h('strong', {}, r.mo_ta), h('span', { class: 'nhat' }, [r.can_cu, r.tien_ca_nhan_tu != null || r.tien_ca_nhan_den != null ? `cá nhân ${khung(r.tien_ca_nhan_tu, r.tien_ca_nhan_den)} đ` : '', r.tien_to_chuc_tu != null || r.tien_to_chuc_den != null ? `tổ chức ${khung(r.tien_to_chuc_tu, r.tien_to_chuc_den)} đ` : ''].filter(Boolean).join(' · ')))));
+    hop.hidden = !kq.length;
+  };
+  o.addEventListener('input', () => { if (!dangChon) ve(); });
+  o.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' && !hop.hidden) { e.preventDefault(); hop.querySelector('li')?.focus(); } if (e.key === 'Escape') hop.hidden = true; });
+  hop.addEventListener('keydown', (e) => {
+    const li = document.activeElement;
+    if (e.key === 'ArrowDown') { e.preventDefault(); li.nextElementSibling?.focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); (li.previousElementSibling || o).focus(); }
+    if (e.key === 'Escape') { hop.hidden = true; o.focus(); }
+  });
+  o.addEventListener('blur', () => setTimeout(() => { if (!hop.contains(document.activeElement)) hop.hidden = true; }, 150));
 }
 
 /** Mở form. loai: 'them' | 'sua'. Với 'sua' truyền vu (dòng hiện tại, có thể kèm vu.lan_nop).
@@ -129,7 +175,9 @@ export function moFormDeNghi(ctx, { loai, vu, dau, chot }) {
   tuDong.onChon('ket_qua_vu');
   const lanNop = dungLanNop(dau?.lan_nop ? [...(goc.lan_nop || []), ...dau.lan_nop.filter((x) => !(goc.lan_nop || []).some((y) => JSON.stringify(chuanLanNop([y])) === JSON.stringify(chuanLanNop([x]))))] : goc.lan_nop, chot);
   const khungLoi = h('div', {});
-  const lyDo = h('textarea', { id: 'o-ly-do', maxlength: 2000, placeholder: 'Vì sao thêm / sửa? (bắt buộc, sẽ lưu vào nhật ký)', 'aria-label': 'Lý do' });
+  // XP-R2-2: thêm mới KHÔNG cần lý do (hệ tự ghi "Thêm vụ việc mới"); sửa thì bắt buộc để pháp chế hiểu vì sao đổi
+  const canLyDo = loai !== 'them';
+  const lyDo = h('textarea', { id: 'o-ly-do', maxlength: 2000, placeholder: canLyDo ? 'Vì sao sửa? (bắt buộc — pháp chế đọc để hiểu thay đổi)' : 'Ghi chú cho pháp chế (không bắt buộc)', 'aria-label': canLyDo ? 'Lý do sửa' : 'Ghi chú' });
 
   const thuThap = () => {
     const kq = {};
@@ -142,7 +190,7 @@ export function moFormDeNghi(ctx, { loai, vu, dau, chot }) {
 
   const gui = async () => {
     xoa(khungLoi);
-    if (!lyDo.value.trim()) { khungLoi.append(h('div', { class: 'hop loi' }, 'Phải ghi lý do')); lyDo.focus(); return; }
+    if (canLyDo && !lyDo.value.trim()) { khungLoi.append(h('div', { class: 'hop loi' }, 'Phải ghi lý do sửa')); lyDo.focus(); return; }
     const tatCa = thuThap();
     const dsNop = lanNop.lay();
     let duLieu;
@@ -159,7 +207,7 @@ export function moFormDeNghi(ctx, { loai, vu, dau, chot }) {
       if (JSON.stringify(chuanLanNop(dsNop)) !== JSON.stringify(chuanLanNop(goc.lan_nop))) duLieu.lan_nop = dsNop;
       if (!Object.keys(duLieu).length) { khungLoi.append(h('div', { class: 'hop loi' }, 'Chưa có ô nào thay đổi')); return; }
     }
-    const kq = await ctx.thucHien(() => ctx.api.rpc('gui_de_nghi', { p_loai: loai, p_vu_id: vu?.id ?? null, p_du_lieu: duLieu, p_ly_do: lyDo.value.trim() }));
+    const kq = await ctx.thucHien(() => ctx.api.rpc('gui_de_nghi', { p_loai: loai, p_vu_id: vu?.id ?? null, p_du_lieu: duLieu, p_ly_do: lyDo.value.trim() || LY_DO_THEM }));
     if (!kq) return;
     if (!kq.ok) {
       khungLoi.append(h('div', { class: 'hop loi' }, 'Chưa gửi được — sửa các lỗi sau:', h('ul', {}, kq.loi.map((l) => h('li', {}, l)))));
@@ -168,31 +216,65 @@ export function moFormDeNghi(ctx, { loai, vu, dau, chot }) {
       return;
     }
     ht.dong();
-    ctx.thongBao(kq.canh_bao?.length ? ['Đã gửi đề nghị, chờ người duyệt. Lưu ý: ', kq.canh_bao.join('; ')] : 'Đã gửi đề nghị, chờ người duyệt.', kq.canh_bao?.length ? 'cb' : 'ok');
+    ctx.thongBao(kq.canh_bao?.length ? ['Đã gửi hồ sơ cho pháp chế. Lưu ý: ', kq.canh_bao.join('; ')] : 'Đã gửi hồ sơ cho pháp chế.', kq.canh_bao?.length ? 'cb' : 'ok');
     ctx.diDen('de_nghi');
   };
 
+  // ----- Cột phải (theo bản Stitch): tiến độ nhập liệu + quy trình + lời nhắc — tính từ chính các ô của form -----
+  const batBuoc = TRUONG.filter((t) => t.batBuoc);
+  const daDien = (t) => { const v = cac[t.k].lay(); return v !== null && v !== undefined && String(v).trim() !== ''; };
+  const soTienDo = h('strong', {});
+  const thanhTienDo = h('span', {});
+  const buoc = (chu) => { const el = h('li', {}, h('span', { class: 'dau-buoc', 'aria-hidden': 'true' }), chu); return el; };
+  const b1 = buoc('Nhập đủ các trường bắt buộc (*)');
+  const b2 = buoc(canLyDo ? 'Ghi lý do sửa' : 'Ghi chú cho pháp chế (nếu cần)');
+  const b3 = buoc('Gửi hồ sơ — pháp chế đối chiếu');
+  const b4 = buoc('Pháp chế nhận — hồ sơ vào sổ, ghi nhật ký');
+  const capNhatTienDo = () => {
+    const n = batBuoc.filter(daDien).length;
+    soTienDo.textContent = `${n}/${batBuoc.length}`;
+    thanhTienDo.style.width = `${Math.round((n / batBuoc.length) * 100)}%`;
+    b1.classList.toggle('xong', n === batBuoc.length);
+    b2.classList.toggle('xong', !canLyDo || !!lyDo.value.trim());
+  };
+  const ray = h('aside', { class: 'ray ray-form' },
+    h('div', { class: 'the' }, h('div', { class: 'nhan-so' }, 'Tiến độ nhập liệu'),
+      h('div', { class: 'tien-do-dong' }, soTienDo, h('span', { class: 'nhat' }, 'trường bắt buộc')),
+      h('div', { class: 'thanh-tien-do' }, thanhTienDo)),
+    h('div', { class: 'the' }, h('h3', {}, 'Quy trình xử lý hồ sơ'), h('ol', { class: 'ds-buoc' }, b1, b2, b3, b4)),
+    h('div', { class: 'the' }, h('h3', {}, 'Lời nhắc'),
+      h('ul', { class: 'ds-dau' },
+        loai === 'them' ? h('li', {}, 'Mã vụ tự sinh theo đơn vị + ngày lập biên bản khi được duyệt.') : h('li', {}, 'Chỉ các ô bạn thay đổi mới được gửi; đổi ngày lập biên bản thì mã vụ đổi theo.'),
+        h('li', {}, 'Gõ số quyết định thì kết quả vụ tự chuyển sang "Đã ra quyết định xử phạt".'),
+        h('li', {}, 'Số tiền chỉ gõ số, hệ tự thêm dấu chấm nghìn.'),
+        h('li', {}, 'Nộp tiền nhiều đợt: mỗi đợt một dòng, ngày nộp bắt buộc.'))));
+
   const ht = ctx.hopThoai({
-    tieuDe: loai === 'them' ? 'Đề nghị thêm vụ mới' : `Đề nghị sửa vụ ${goc.ma_vu}`,
-    than: [
+    tieuDe: loai === 'them' ? 'Thêm vụ việc' : `Sửa hồ sơ ${goc.ma_vu}`,
+    lop: 'rong',
+    than: h('div', { class: 'form-2cot' }, h('div', { class: 'cot-form', oninput: () => capNhatTienDo(), onchange: () => capNhatTienDo() },
+      h('div', { class: 'hop nhac' }, h('strong', {}, 'Lời nhắc: '), 'kiểm tra các trường có dấu * trước khi gửi. Hồ sơ vào sổ sau khi pháp chế nhận; mọi thay đổi đều ghi nhật ký.'),
       loai === 'sua' ? h('p', { class: 'nhat' }, 'Chỉ các ô bạn thay đổi mới được gửi. Mã vụ sẽ tự đổi nếu bạn đổi ngày lập biên bản.') : null,
       chot ? h('div', { class: 'hop cb' }, `Vụ này thuộc kỳ đã chốt đến hết ngày ${chot.slice(8, 10)}/${chot.slice(5, 7)}/${chot.slice(0, 4)}. Bạn chỉ sửa được tình trạng thi hành, cờ hoãn/cưỡng chế/khiếu nại (kèm ngày sau ngày chốt) và thêm lần nộp mới. Muốn sửa thông tin khác cần người duyệt mở khoá.`) : null,
-      nhomHienThi.map((nh) => h('fieldset', {}, h('legend', {}, nh),
+      nhomHienThi.map((nh, i) => h('fieldset', {}, h('legend', {}, h('span', { class: 'so-muc' }, String(i + 1).padStart(2, '0')), TIEU_DE_NHOM[nh] || nh),
         h('div', { class: 'luoi' }, TRUONG.filter((t) => t.nhom === nh).map((t) => cac[t.k].phanTu)))),
       lanNop.phanTu,
-      h('label', { class: 'o' }, h('span', { class: 'bat-buoc' }, 'Lý do'), lyDo),
-      khungLoi,
-    ],
-    nut: [h('button', { type: 'button', onclick: () => ht.dong() }, 'Đóng'), h('button', { class: 'chinh', type: 'button', onclick: gui }, 'Gửi đề nghị')],
+      h('fieldset', {}, h('legend', {}, h('span', { class: 'so-muc' }, '06'), h('span', { class: canLyDo ? 'bat-buoc' : '' }, canLyDo ? 'Lý do sửa' : 'Ghi chú cho pháp chế')), lyDo),
+      khungLoi), ray),
+    nut: [h('button', { type: 'button', onclick: () => ht.dong() }, 'Đóng'), h('button', { class: 'chinh', type: 'button', onclick: gui }, 'Gửi hồ sơ')],
   });
+  capNhatTienDo();
+  if (!chot) ganGoiYHanhVi(ctx, cac);
 }
+
+const TIEU_DE_NHOM = { 'Biên bản': 'Thông tin biên bản', 'Người / tổ chức vi phạm': 'Đối tượng & hành vi vi phạm', 'Quyết định xử phạt': 'Quyết định & biện pháp xử phạt', 'Thi hành': 'Thi hành & thu nộp' };
 
 /** Đề nghị huỷ vụ (chỉ cần lý do). */
 export async function moFormHuy(ctx, vu) {
-  const lyDo = await ctx.hoiLyDo(`Đề nghị huỷ vụ ${vu.ma_vu}`, 'Vì sao huỷ? Vụ không bị xoá, chỉ chuyển sang "đã huỷ" sau khi được duyệt.');
+  const lyDo = await ctx.hoiLyDo(`Huỷ hồ sơ ${vu.ma_vu}`, 'Vì sao huỷ? (bắt buộc) Vụ không bị xoá, chỉ chuyển sang "đã huỷ" sau khi pháp chế nhận.');
   if (!lyDo) return;
   const kq = await ctx.thucHien(() => ctx.api.rpc('gui_de_nghi', { p_loai: 'huy', p_vu_id: vu.id, p_du_lieu: {}, p_ly_do: lyDo }));
-  if (kq?.ok) { ctx.thongBao('Đã gửi đề nghị huỷ, chờ người duyệt.'); ctx.diDen('de_nghi'); }
+  if (kq?.ok) { ctx.thongBao('Đã gửi hồ sơ huỷ cho pháp chế.'); ctx.diDen('de_nghi'); }
 }
 
 /** Hộp lịch sử của một vụ (từ nhật ký). */

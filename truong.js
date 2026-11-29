@@ -87,4 +87,8 @@ export const KET_QUA_NHAN = Object.fromEntries(KET_QUA_VU);
 export const LOAI_NHAN = Object.fromEntries(LOAI_DOI_TUONG);
 export const NHAN_LOAI_DN = { them: 'Thêm vụ', sua: 'Sửa vụ', huy: 'Huỷ vụ' };
 export const NHAN_TRANG_THAI_DN = { cho: 'Chờ duyệt', da_duyet: 'Đã duyệt', tra_lai: 'Bị trả lại', rut: 'Đã rút' };
+// Phía đơn vị (XP-R2-2): chữ trung tính — đơn vị "gửi hồ sơ", pháp chế "nhận"; phía pháp chế giữ chữ duyệt.
+export const NHAN_TRANG_THAI_DV = { cho: 'Đã gửi', da_duyet: 'Đã nhận', tra_lai: 'Cần bổ sung', rut: 'Đã rút' };
+export const NHAN_LOAI_DV = { them: 'Thêm vụ việc', sua: 'Sửa hồ sơ', huy: 'Huỷ hồ sơ' };
 export const NHAN_VAI = { quan_tri: 'Quản trị', nguoi_duyet: 'Người duyệt (pháp chế)', nguoi_nhap: 'Người nhập (đơn vị)' };
+export const LY_DO_THEM = 'Thêm vụ việc mới';   // XP-R2-2: thêm mới không cần lý do — hệ tự ghi câu này
