@@ -82,20 +82,22 @@ export async function hien(ctx, main) {
 
     // ---------- biểu đồ xu hướng 6 kỳ ----------
     const sauKy = [5, 4, 3, 2, 1, 0].map((k) => tinh(lui(x, k)));
-    const W = 640; const H = 230; const L = 36; const R = 40; const T = 18; const B = 34;
+    // Màn hẹp (điện thoại): vẽ khung nhỏ hơn để chữ trục không bị thu còn vài px; nhãn trục rút gọn
+    const hep = window.innerWidth < 640;
+    const W = hep ? 360 : 640; const H = hep ? 210 : 230; const L = hep ? 30 : 36; const R = hep ? 20 : 40; const T = 18; const B = 34;
     const maxY = Math.max(4, ...sauKy.map((k) => Math.max(k.soVu, k.soQD)));
     const X = (i) => L + (i * (W - L - R)) / 5;
     const Y = (v) => T + (H - T - B) * (1 - v / maxY);
     const duong = (lay) => sauKy.map((k, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(lay(k)).toFixed(1)}`).join(' ');
     const luoi = [0, 0.5, 1].map((f) => { const v = Math.round(maxY * f); return [svg('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'bd-luoi' }), svg('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'bd-chu' }, v)]; });
-    const bieuDo = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'bieu-do', role: 'img', 'aria-label': `Số vụ và số quyết định 6 kỳ gần nhất: ${sauKy.map((k) => `tháng ${k.x.t}: ${k.soVu} vụ, ${k.soQD} QĐ`).join('; ')}` },
+    const bieuDo = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: `bieu-do${hep ? ' hep' : ''}`, role: 'img', 'aria-label': `Số vụ và số quyết định 6 kỳ gần nhất: ${sauKy.map((k) => `tháng ${k.x.t}: ${k.soVu} vụ, ${k.soQD} QĐ`).join('; ')}` },
       luoi,
       svg('path', { d: `${duong((k) => k.soVu)} L${X(5)} ${Y(0)} L${X(0)} ${Y(0)} Z`, class: 'bd-nen' }),
       svg('path', { d: duong((k) => k.soQD), class: 'bd-duong-phu' }),
       svg('path', { d: duong((k) => k.soVu), class: 'bd-duong' }),
       sauKy.map((k, i) => [
         svg('circle', { cx: X(i), cy: Y(k.soVu), r: i === 5 ? 5 : 3.5, class: 'bd-diem' }, svg('title', {}, `Tháng ${k.x.t}/${k.x.n}: ${k.soVu} vụ, ${k.soQD} quyết định`)),
-        svg('text', { x: X(i), y: H - 12, 'text-anchor': 'middle', class: `bd-chu${i === 5 ? ' dam' : ''}` }, `T${k.x.t}/${String(k.x.n).slice(2)} (${k.soVu})`),
+        svg('text', { x: X(i), y: H - 12, 'text-anchor': 'middle', class: `bd-chu${i === 5 ? ' dam' : ''}` }, hep ? `T${k.x.t}` : `T${k.x.t}/${String(k.x.n).slice(2)} (${k.soVu})`),
       ]));
     const theBieuDo = h('div', { class: 'the the-bieu-do' },
       h('div', { class: 'hang-dau' }, h('div', {}, h('h3', {}, 'Xu hướng vi phạm 6 kỳ gần nhất'), h('p', { class: 'nhat' }, 'Số vụ (theo ngày quyết định, vụ chưa có quyết định theo ngày biên bản) và số quyết định xử phạt.')),

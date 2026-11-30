@@ -134,6 +134,8 @@ export async function hien(ctx, main) {
     h('div', { class: 'ds-chon-cot' }, COT.filter((c) => !c.co_dinh).map((c) => h('label', {},
       h('input', { type: 'checkbox', checked: !an.has(c.ma), onchange: (e) => { e.target.checked ? an.delete(c.ma) : an.add(c.ma); localStorage.setItem(KHOA_AN, JSON.stringify([...an])); ve(); } }),
       c.nhom2 ? `${c.nhom2}: ${c.nhan}` : c.nhan))));
+  // Mở menu về phía còn chỗ: nút nằm nửa phải màn hình thì menu canh phải (đo cùng hệ toạ độ, đúng cả khi trang phóng 125%)
+  chonCot.addEventListener('toggle', () => { if (!chonCot.open) return; const r = chonCot.getBoundingClientRect(); const rong = document.documentElement.getBoundingClientRect().width; chonCot.classList.toggle('ben-phai', r.left + r.width / 2 > rong / 2); });
 
   const nhanTT = (v) => {
     if (v.trang_thai === 'da_huy') return h('span', { class: 'nhan xau', title: v.ban_goc_id ? `Bản sao lưu của ${theoId[v.ban_goc_id]?.ma_vu || 'vụ gốc'}` : '' }, nhanTrangThai(v));
@@ -157,7 +159,7 @@ export async function hien(ctx, main) {
       const dangSua = sua?.id === v.id;
       const td = cot.map((c) => {
         const coTheSua = dangSua && c.o && c.ma !== 'tt';
-        const noiDung = c.ma === 'tt' ? String(i + 1) : c.ma === 'trang_thai' ? nhanTT(v) : (c.hien(v) || null);
+        const noiDung = c.ma === 'tt' ? String(i + 1) : c.ma === 'trang_thai' ? nhanTT(v) : (c.hien(v) || (coTheSua ? h('span', { class: 'o-trong-sua' }, '(trống — bấm để nhập)') : null));   // ô trống vẫn hiện khi đang sửa (điện thoại ẩn ô trống)
         const o = h('td', {
           class: [c.ma === 'tt' ? 'dinh-1 so' : '', c.ma === 'ma_vu' ? 'dinh-2 ma' : '', c.dai ? 'dai' : '', c.laSo ? 'so' : '', c.ma === 'trang_thai' ? 'tt' : '', coTheSua ? 'co-the-sua' : ''].join(' ').trim() || null,
           'data-nhan': c.ma === 'tt' ? '' : (c.nhom2 ? `${c.nhom2} — ${c.nhan}` : c.nhan),

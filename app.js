@@ -10,16 +10,17 @@ const MAN_HINH = {
   duyet:      { nhan: 'Hồ sơ chờ duyệt',         nhom: 'nhap',    vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/duyet.js') },
   tong_quan:  { nhan: 'Tổng hợp số liệu',        nhom: 'tong',    vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/tong-quan.js') },
   bao_cao:    { nhan: 'Báo cáo theo mẫu',        nhom: 'bao_cao', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/bao-cao.js') },
+  bao_cao_yc: { nhan: 'Báo cáo theo yêu cầu',    nhom: 'bao_cao', vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/bao-cao-yc.js') },
   khoa:       { nhan: 'Chốt số liệu kỳ',         nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/khoa.js') },
   nhat_ky:    { nhan: 'Nhật ký hệ thống',        nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri', 'nguoi_nhap'], tai: () => import('./views/nhat-ky.js') },
   danh_muc:   { nhan: 'Danh mục hành vi',        nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/danh-muc.js') },
   tai_khoan:  { nhan: 'Tài khoản & phân quyền',  nhom: 'cai_dat', vai: ['quan_tri'],                              tai: () => import('./views/tai-khoan.js') },
 };
 const NHOM = [
-  { ma: 'nhap', nhan: 'Nhập liệu hồ sơ' },
-  { ma: 'tong', nhan: 'Tổng hợp số liệu' },
-  { ma: 'bao_cao', nhan: 'Báo cáo theo mẫu' },
-  { ma: 'cai_dat', nhan: 'Cài đặt hệ thống' },
+  { ma: 'nhap', nhan: 'Nhập liệu hồ sơ', ngan: 'Nhập liệu' },
+  { ma: 'tong', nhan: 'Tổng hợp số liệu', ngan: 'Tổng hợp' },
+  { ma: 'bao_cao', nhan: 'Báo cáo', ngan: 'Báo cáo' },
+  { ma: 'cai_dat', nhan: 'Cài đặt hệ thống', ngan: 'Cài đặt' },
 ];
 const MAN_DAU_THEO_VAI = { nguoi_nhap: 'tong_quan', nguoi_duyet: 'tong_quan', quan_tri: 'tong_quan' };
 const manCuaNhom = (nhom, vai) => Object.entries(MAN_HINH).filter(([, m]) => m.nhom === nhom && m.vai.includes(vai)).map(([ten]) => ten);
@@ -123,7 +124,7 @@ async function dungManHinh() {
     const mod = await man.tai();
     const cung = manCuaNhom(man.nhom, vai);
     const tabCon = cung.length > 1
-      ? h('nav', { class: 'tab-con', 'aria-label': 'Mục con' }, cung.map((t) => h('a', { href: `#/${t}`, 'data-man': t, class: t === ten ? 'dang' : '' }, bieuTuong(t === 'vu' ? 'vu' : t === 'duyet' ? 'cho' : t === 'de_nghi' ? 'nhap' : t === 'danh_muc' ? 'qd' : t, 16), MAN_HINH[t].nhan)))
+      ? h('nav', { class: 'tab-con', 'aria-label': 'Mục con' }, cung.map((t) => h('a', { href: `#/${t}`, 'data-man': t, class: t === ten ? 'dang' : '' }, bieuTuong(t === 'vu' ? 'vu' : t === 'duyet' ? 'cho' : t === 'de_nghi' ? 'nhap' : t === 'danh_muc' ? 'qd' : t === 'bao_cao_yc' ? 'loc' : t, 16), MAN_HINH[t].nhan)))
       : null;
     const vung = h('div', { class: 'vung-man' });
     xoa(main);
@@ -195,7 +196,7 @@ function dungKhung() {
       ? h('div', { class: 'banner-thu' }, 'CHẾ ĐỘ THỬ: dữ liệu giả, chạy ngay trong trình duyệt, chưa nối Supabase. Chọn người ở góc phải để thử từng vai.')
       : null,
     h('nav', { class: 'tab', 'aria-label': 'Chức năng chính' }, NHOM.map((n) => ({ ...n, man: manCuaNhom(n.ma, nguoi.vai) })).filter((n) => n.man.length)
-      .map((n) => h('a', { href: `#/${n.ma === 'tong' ? 'tong_quan' : n.man[0]}`, 'data-nhom': n.ma }, bieuTuong(n.ma), n.nhan)))),
+      .map((n) => h('a', { href: `#/${n.ma === 'tong' ? 'tong_quan' : n.man[0]}`, 'data-nhom': n.ma, 'aria-label': n.nhan }, bieuTuong(n.ma), h('span', { class: 'nhan-dai' }, n.nhan), h('span', { class: 'nhan-ngan', 'aria-hidden': 'true' }, n.ngan))))),
     h('main', { id: 'noi-dung' }));
   batQuanSatBang();
 }

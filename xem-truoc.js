@@ -29,9 +29,10 @@ export function taoKhungXem({ tieuDe = 'Xem trước trang in' } = {}) {
     cuon.scrollTop += ds[trangHienTai].getBoundingClientRect().top - cuon.getBoundingClientRect().top - 6;
     capNhatSo();
   };
-  const datZoom = (z) => {
+  // Nút / phím: 50–200%. Riêng "Vừa khổ" được xuống tới 30% để trang vừa màn hình điện thoại.
+  const datZoom = (z, min = 0.5) => {
     const giuTrang = trangHienTai;
-    zoom = Math.max(0.5, Math.min(2, Math.round(z * 100) / 100));
+    zoom = Math.max(min, Math.min(2, Math.round(z * 100) / 100));
     noi.style.zoom = String(zoom);
     nhanZoom.textContent = `${Math.round(zoom * 100)}%`;
     nutNho.disabled = zoom <= 0.5;
@@ -48,7 +49,7 @@ export function taoKhungXem({ tieuDe = 'Xem trước trang in' } = {}) {
     const rKhung = cuon.getBoundingClientRect().width;
     const rNoi = noi.getBoundingClientRect().width;
     if (!rKhung || !rNoi) return;
-    datZoom(zoom * ((rKhung * (cuon.clientWidth - 14)) / cuon.clientWidth) / rNoi);
+    datZoom(zoom * ((rKhung * (cuon.clientWidth - 14)) / cuon.clientWidth) / rNoi, 0.3);
   };
   /** Tự vừa khổ: chỉ thu nhỏ khi trang rộng hơn khung; khung đủ rộng thì về 100%. */
   const tuDongVua = () => {

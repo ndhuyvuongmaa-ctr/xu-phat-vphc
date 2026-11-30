@@ -67,7 +67,7 @@ function sheetPhang(tieuDe, hang) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${rong}</cols><sheetData>${dong.join('')}</sheetData></worksheet>`;
 }
 
-const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Times New Roman"/></font><font><b/><sz val="11"/><name val="Times New Roman"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Times New Roman"/></font><font><b/><sz val="11"/><name val="Times New Roman"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="3" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 
 /** Đóng gói các sheet [{ten, xml}] thành .xlsx. */
 export async function dongGoiXlsx(sheets) {
@@ -94,4 +94,32 @@ export async function taoExcelToanSo(dsVu, dsLanNop = []) {
   const nop = dsLanNop.map((l) => ({ ...l, ma_vu: maTheoId[l.vu_id] || '' })).sort((a, b) => String(a.ngay_nop).localeCompare(String(b.ngay_nop)));
   const s2 = sheetPhang(COT_NOP.map((c) => c[0]), nop.map((l) => COT_NOP.map((c) => c[1](l))));
   return dongGoiXlsx([{ ten: 'So theo doi', xml: s1 }, { ten: 'Lan nop', xml: s2 }]);
+}
+
+/**
+ * XP-R3 — Xuất "Báo cáo theo yêu cầu": ĐÚNG các cột + bộ lọc + nhóm đang xem. Tiền/số là SỐ; chữ luôn là chữ (không công thức — BM-12).
+ * @param {object} kq kết quả chayBaoCao  @param {object[]} dsCot cột (COT_YC) theo thứ tự đang xem  @param {{tieuDe, dongMoTa: string[], hienO}} tt
+ */
+export async function taoExcelYeuCau(kq, dsCot, { tieuDe, dongMoTa = [], hienO }) {
+  const giaTri = (c, v) => (c.kieu === 'tien' || c.kieu === 'so' ? Number(c.gt(v, kq.ctx)) || 0 : hienO(c, v, kq.ctx));
+  const dong = [];
+  let r = 1;
+  const them = (cacO, kieu) => { dong.push(`<row r="${r}">${cacO.map((g, c) => oXml(c, r, g, kieu)).join('')}</row>`); r++; };
+  them([tieuDe], 1);
+  dongMoTa.forEach((m) => them([m], 0));
+  const dauBang = r;
+  them(['TT', ...dsCot.map((c) => c.nhan)], 1);
+  const dongTong = (nhan, t) => {
+    // nhãn ở cột TT; cộng mọi cột tiền đang xuất
+    return [`${nhan} — ${t.dem} vụ`, ...dsCot.map((c) => (c.kieu === 'tien' ? (t.dong || kq.dong).reduce((s, v) => s + (Number(c.gt(v, kq.ctx)) || 0), 0) : ''))];
+  };
+  let tt = 0;
+  const viet = (ds) => ds.forEach((v) => { tt++; them([tt, ...dsCot.map((c) => giaTri(c, v))], 2); });
+  if (kq.nhom.length) {
+    for (const g of kq.nhom) { them([g.nhan], 3); viet(g.dong); them(dongTong('Cộng nhóm', g), 3); }
+  } else viet(kq.dong);
+  them(dongTong('TỔNG CỘNG', kq.tong), 3);
+  const rong = ['<col min="1" max="1" width="6" customWidth="1"/>', ...dsCot.map((c, i) => `<col min="${i + 2}" max="${i + 2}" width="${c.dai ? 40 : c.kieu === 'tien' || c.kieu === 'so' ? 15 : 20}" customWidth="1"/>`)].join('');
+  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="${dauBang}" topLeftCell="A${dauBang + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${rong}</cols><sheetData>${dong.join('')}</sheetData></worksheet>`;
+  return dongGoiXlsx([{ ten: 'Bao cao', xml }]);
 }

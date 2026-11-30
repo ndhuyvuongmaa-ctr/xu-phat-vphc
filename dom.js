@@ -51,7 +51,7 @@ const NS = 'http://www.w3.org/2000/svg';
 export function svg(tag, props, ...kids) {
   const el = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(props || {})) if (v !== null && v !== undefined && v !== false) el.setAttribute(k, v);
-  for (const kid of kids.flat(Infinity)) if (kid) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  for (const kid of kids.flat(Infinity)) if (kid !== null && kid !== undefined && kid !== false && kid !== '') el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));   // số 0 vẫn hiện
   return el;
 }
 const DUONG = {
