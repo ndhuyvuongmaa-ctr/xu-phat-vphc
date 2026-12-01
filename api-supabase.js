@@ -28,10 +28,12 @@ export async function taoApiSupabase(cfg) {
     che_do: 'supabase',
     async dangNhap() {
       // Quay lại đúng trang này (không kèm #…); đường dẫn gốc có thể là /xu-phat-vphc/ trên GitHub Pages
-      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+      // prompt=select_account: Google LUÔN hiện màn chọn tài khoản → điện thoại đổi được tài khoản (XP-R4)
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
       loi(error);
     },
-    async dangXuat() { loi((await sb.auth.signOut()).error); },
+    // Xoá phiên trên máy này (scope local) rồi về trang đăng nhập
+    async dangXuat() { loi((await sb.auth.signOut({ scope: 'local' })).error); },
     emailHienTai: () => null,
 
     async nguoiDung() {

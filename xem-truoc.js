@@ -18,7 +18,7 @@ export function taoKhungXem({ tieuDe = 'Xem trước trang in' } = {}) {
 
   const capNhatSo = () => {
     const ds = cacTrang();
-    soTrang.textContent = `Trang ${ds.length ? trangHienTai + 1 : 0} / ${ds.length}`;
+    xoa(soTrang).append(h('span', { class: 'chu-trang' }, 'Trang '), `${ds.length ? trangHienTai + 1 : 0} / ${ds.length}`);   // điện thoại ẩn chữ "Trang" cho gọn
     nutTruoc.disabled = trangHienTai <= 0;
     nutSau.disabled = trangHienTai >= ds.length - 1;
   };
@@ -29,7 +29,7 @@ export function taoKhungXem({ tieuDe = 'Xem trước trang in' } = {}) {
     cuon.scrollTop += ds[trangHienTai].getBoundingClientRect().top - cuon.getBoundingClientRect().top - 6;
     capNhatSo();
   };
-  // Nút / phím: 50–200%. Riêng "Vừa khổ" được xuống tới 30% để trang vừa màn hình điện thoại.
+  // Nút / phím: 50–200%. Riêng "Vừa khổ" được xuống tới 20% để trang vừa màn hình điện thoại.
   const datZoom = (z, min = 0.5) => {
     const giuTrang = trangHienTai;
     zoom = Math.max(min, Math.min(2, Math.round(z * 100) / 100));
@@ -49,7 +49,7 @@ export function taoKhungXem({ tieuDe = 'Xem trước trang in' } = {}) {
     const rKhung = cuon.getBoundingClientRect().width;
     const rNoi = noi.getBoundingClientRect().width;
     if (!rKhung || !rNoi) return;
-    datZoom(zoom * ((rKhung * (cuon.clientWidth - 14)) / cuon.clientWidth) / rNoi, 0.3);
+    datZoom(zoom * ((rKhung * (cuon.clientWidth - 14)) / cuon.clientWidth) / rNoi, 0.2);
   };
   /** Tự vừa khổ: chỉ thu nhỏ khi trang rộng hơn khung; khung đủ rộng thì về 100%. */
   const tuDongVua = () => {
@@ -72,7 +72,8 @@ export function taoKhungXem({ tieuDe = 'Xem trước trang in' } = {}) {
         h('div', { class: 'nhom-nut' }, nutTruoc, soTrang, nutSau),
         h('div', { class: 'nhom-nut' }, nutNho, nhanZoom, nutLon),
         h('button', { type: 'button', class: 'nho', title: 'Vừa khổ ngang khung', onclick: () => { tuVua = true; vuaKho(); } }, 'Vừa khổ'),
-        h('button', { type: 'button', class: 'nho', title: 'Toàn màn hình (Esc để thoát)', onclick: () => {
+        // iPhone Safari không có toàn màn hình cho phần tử → không hiện nút
+        document.fullscreenEnabled === false ? null : h('button', { type: 'button', class: 'nho nut-fs', title: 'Toàn màn hình (Esc để thoát)', onclick: () => {
           if (document.fullscreenElement) document.exitFullscreen?.();
           else khung.requestFullscreen?.().catch(() => {});
         } }, 'Toàn màn hình'),
@@ -105,6 +106,8 @@ export function taoKhungXem({ tieuDe = 'Xem trước trang in' } = {}) {
     /** Đặt nội dung trang (mảng section .trang-giay hoặc một phần tử thông báo) + nhãn mẫu. */
     dat(trang, nhan = '') {
       xoa(noi).append(...[trang].flat().filter(Boolean));
+      // Bảng trên trang giấy giữ nguyên dạng bảng (không đổi thành thẻ trên điện thoại như bảng dữ liệu thường)
+      noi.querySelectorAll('table').forEach((t) => t.classList.add('giu'));
       nhanMau.textContent = nhan;
       trangHienTai = 0;
       cuon.scrollTop = 0;

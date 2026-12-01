@@ -7,13 +7,6 @@ const the = (icon, nhan, gt, phu) => h('div', { class: 'the the-trang-thai' },
   h('span', { class: 'o-icon' }, bieuTuong(icon, 18)),
   h('div', {}, h('div', { class: 'nhan-so' }, nhan), h('div', { class: 'gt-tt' }, gt), phu ? h('div', { class: 'nhat' }, phu) : null));
 
-/** Nhóm nút chọn 1 trong n (segmented). */
-const phanDoan = (nhan, ds, dangChon, khiChon) => h('div', { class: 'phan-doan', role: 'group', 'aria-label': nhan },
-  ds.map(([gt, chu]) => h('button', {
-    type: 'button', class: dangChon === gt ? 'dang' : '', 'aria-pressed': String(dangChon === gt),
-    onclick: (e) => { khiChon(gt); e.currentTarget.parentElement.querySelectorAll('button').forEach((b) => { b.classList.toggle('dang', b === e.currentTarget); b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); },
-  }, chu)));
-
 // ----- Mẫu mã hồ sơ: dựng mã xem trước (cùng luật với hàm SQL xl_dung_ma / xl_kiem_mau_ma) -----
 const KHOI = ['DV', 'YYYY', 'YY', 'MM', 'DD', 'YYMMDD', 'NN', 'NNN'];
 export function kiemMauMa(mau) {
@@ -69,18 +62,8 @@ export async function dungKhungCaiDat(ctx, main, tabCon, vung) {
   const mauMa = (dsCH.find((r) => r.khoa === 'mau_ma_vu')?.gia_tri) || '{DV}-{YYMMDD}-{NN}';
   const laPhapChe = ['nguoi_duyet', 'quan_tri'].includes(ctx.nguoi.vai);
 
-  const kg = ctx.khongGian;
-  const chonGD = h('select', { 'aria-label': 'Giao diện', onchange: (e) => kg.dat('giao_dien', e.target.value) },
-    kg.giaoDien.map(([gt, chu]) => h('option', { value: gt, selected: kg.lay('giao_dien') === gt }, chu)));
-
   const ray = h('aside', { class: 'ray' },
-    h('div', { class: 'the' }, h('h3', {}, 'Không gian làm việc'),
-      h('label', { class: 'o' }, h('span', {}, 'Giao diện'), chonGD),
-      h('div', { class: 'nhan-so' }, 'Cỡ chữ'),
-      phanDoan('Cỡ chữ', [[1, '100%'], [1.25, '125%'], [1.5, '150%']], ctx.coHienThi.lay(), (co) => ctx.coHienThi.dat(co)),
-      h('div', { class: 'nhan-so' }, 'Mật độ bảng'),
-      phanDoan('Mật độ bảng', [['gon', 'Gọn'], ['thoang', 'Thoáng']], kg.lay('mat_do'), (v) => kg.dat('mat_do', v)),
-      h('p', { class: 'nhat' }, 'Lưu trên máy này, mỗi người một kiểu. Cỡ chữ áp dụng trên màn hình rộng (từ 1024px); điện thoại giữ cỡ gốc.')),
+    h('div', { class: 'the' }, h('h3', {}, 'Không gian làm việc'), h('p', { class: 'nhat' }, 'Giao diện, cỡ chữ, mật độ bảng nay ở menu tài khoản (nút tròn góc phải trên cùng) — mỗi người tự chỉnh trên máy mình.')),
     laPhapChe ? theMauMa(ctx, mauMa) : null,
     h('div', { class: 'the' }, h('h3', {}, 'Quy tắc đếm số liệu'),
       h('dl', { class: 'quy-tac' },
