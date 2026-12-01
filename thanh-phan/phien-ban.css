@@ -126,3 +126,48 @@ button.tp-ben { cursor: pointer; }
 
 /* ---------- Thanh hành động dính đáy (dùng chung cho form dài / hoàn tác) ---------- */
 .tp-thanh-day { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border: 1px solid var(--vien); border-radius: var(--g2); background: color-mix(in srgb, var(--giay) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--bong-noi); }
+
+/* ===== XP-UI8 — bổ sung từ 13 màn Pink Candy tối: xem trước bản in dự kiến (preview merged diff) + hoàn tác từng phần mở rộng ===== */
+/* Chú thích gắn lên trang giấy: khung nét đứt đánh dấu phần HOÀN TÁC / BẢO LƯU (trên tờ giấy luôn sáng nên dùng màu cố định) */
+.tp-trang .vet { position: relative; border: 1.5px dashed; border-radius: 4px; padding: 6px 8px; margin: 10px 0 6px; }
+.tp-trang .vet > .nh-vet { position: absolute; top: -9px; left: 8px; padding: 0 6px; border-radius: 3px; font: 600 9px "Segoe UI", system-ui, sans-serif; color: #fff; white-space: nowrap; }
+.tp-trang .vet.khoi-phuc { border-color: #1f9d7a; background: rgba(31, 157, 122, .06); } .tp-trang .vet.khoi-phuc > .nh-vet { background: #1f8a6b; }
+.tp-trang .vet.bao-luu { border-color: #d6457a; background: rgba(214, 69, 122, .05); } .tp-trang .vet.bao-luu > .nh-vet { background: #c23369; }
+.tp-trang .le-do { display: flex; justify-content: space-between; font: 600 9px Consolas, monospace; color: #1f8a6b; margin-bottom: 4px; }
+.tp-chu-giai-vien { display: grid; gap: 8px; }
+.tp-chu-giai-vien > div { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 9px 12px; border-radius: var(--g1); border: 1.5px dashed var(--vien-dam); font-size: .84rem; }
+.tp-chu-giai-vien > div.khoi-phuc { border-color: var(--tot); } .tp-chu-giai-vien > div.bao-luu { border-color: var(--xau); }
+/* Thành phần hợp nhất: thẻ "khôi phục từ vX / bảo lưu từ vY" kèm danh sách thuộc tính */
+.tp-hop-nhat { border-radius: var(--g2); padding: 12px 14px; display: grid; gap: 8px; border: 1px solid var(--vien); background: var(--tp-trung-nen); }
+.tp-hop-nhat.khoi-phuc { border-color: var(--tot); background: var(--tp-ok-nen); } .tp-hop-nhat.bao-luu { border-color: var(--xau); background: var(--tp-loi-nen); }
+.tp-hop-nhat > header { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-weight: 700; font-size: .9rem; }
+.tp-hop-nhat ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: .84rem; }
+.tp-hop-nhat.khoi-phuc li::marker { color: var(--tot); } .tp-hop-nhat.bao-luu li::marker { color: var(--xau); }
+/* Quy cách in: lưới lề + ghi chú khổ giấy */
+.tp-in-quy-cach { display: grid; gap: 8px; }
+.tp-in-quy-cach .luoi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tp-in-quy-cach .o { padding: 8px 10px; border-radius: var(--g1); background: var(--giay-sau); text-align: center; display: grid; gap: 2px; font-size: .74rem; color: var(--chu-nhat); }
+.tp-in-quy-cach .o b { font-size: 1rem; color: var(--chu); font-variant-numeric: tabular-nums; }
+.tp-in-quy-cach .o.chon { border: 1.5px solid var(--chinh); }
+.tp-in-quy-cach .ghi-chu { font-size: .72rem; color: var(--chu-nhat); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+/* Dock xuất bản dính đáy: trạng thái + 3 nút (quay lại / xuất thử / phê duyệt) */
+.tp-dock-xuat { position: sticky; bottom: 0; z-index: 6; display: grid; gap: 10px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); border: 1px solid var(--vien); border-radius: var(--g2); background: color-mix(in srgb, var(--giay) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--bong-noi); }
+.tp-dock-xuat .trang-thai { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: .84rem; color: var(--chu-nhat); }
+.tp-dock-xuat .trang-thai b { color: var(--chu); font-family: Consolas, "Courier New", monospace; overflow-wrap: anywhere; }
+.tp-dock-xuat .nut-hang { display: grid; grid-template-columns: 1fr 1.2fr 1.6fr; gap: 8px; }
+@media (max-width: 640px) { .tp-dock-xuat .nut-hang { grid-template-columns: 1fr; } }
+/* Hoàn tác từng phần mở rộng: banner trạng thái, đếm chọn, thanh chọn nhanh, mục có ô chọn + dòng tác động, dự thảo phiên bản */
+.tp-banner-nhanh { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: var(--g2); background: var(--tp-a-nen); font-size: .86rem; }
+.tp-banner-nhanh .chu { display: grid; gap: 2px; flex: 1 1 260px; min-width: 0; } .tp-banner-nhanh small { color: var(--chu-nhat); font-size: .76rem; }
+.tp-dem-chon { display: grid; gap: 4px; min-width: 150px; padding: 8px 12px; border-radius: var(--g1); background: var(--giay-sau); font-size: .74rem; color: var(--chu-nhat); }
+.tp-dem-chon b { color: var(--chu); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.tp-dem-chon .thanh { height: 6px; border-radius: 9999px; background: var(--vien); overflow: hidden; } .tp-dem-chon .thanh i { display: block; height: 100%; background: var(--chinh); }
+.tp-thanh-chon-nhanh { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tp-thanh-chon-nhanh .tp-o { flex: 1 1 180px; min-height: 36px; }
+.tp-muc-ht .tp-tac-dong-dong { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: var(--g1); background: var(--tp-loi-nen); font-size: .8rem; color: var(--chu); }
+.tp-muc-ht .tp-tac-dong-dong.an-toan { background: var(--tp-ok-nen); }
+.tp-muc-ht > header .tp-o-vuong { flex: none; }
+.tp-muc-ht.da-chon { border-color: var(--xau); box-shadow: 0 0 0 1px var(--xau) inset; }
+.tp-du-thao { display: grid; gap: 8px; }
+.tp-du-thao .xem-nho { height: 130px; border-radius: var(--g1); background: var(--giay-sau); display: flex; align-items: center; justify-content: center; }
+.tp-du-thao .xem-nho i { display: block; width: 56%; height: 86%; background: #fffefc; border-radius: 3px; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); background-image: linear-gradient(#ddd 2px, transparent 2px); background-size: 100% 9px; background-position: 0 12px; }
