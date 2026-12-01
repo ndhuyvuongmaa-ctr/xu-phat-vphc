@@ -43,15 +43,22 @@ window.addEventListener('resize', apDungCo);
 
 // ---------- Không gian làm việc (XP-R2-7): giao diện + mật độ bảng, lưu trên máy từng người ----------
 // Giao diện = bộ biến CSS gắn theo html[data-giao-dien]; thêm giao diện mới chỉ cần thêm 1 khối biến trong styles.css + 1 dòng ở đây.
-const GIAO_DIEN = [['giay-tim', 'Giấy – tím'], ['teal-mint', 'Teal – Mint'], ['pastel-blueberry', 'Pastel Blueberry'], ['pink-candy', 'Pink Candy']];
+const GIAO_DIEN = [['giay-tim', 'Giấy – tím'], ['teal-mint', 'Teal – Mint'], ['pastel-blueberry', 'Pastel Blueberry'], ['pink-candy', 'Pink Candy'], ['teal-mint-toi', 'Teal – Mint tối'], ['theo-may', 'Theo máy (sáng/tối)']];
 const KG = { giao_dien: ['xp_giao_dien', 'giay-tim'], mat_do: ['xp_mat_do', 'gon'] };
 const layKG = (k) => localStorage.getItem(KG[k][0]) || KG[k][1];
-function apDungKG() {
+/** "Theo máy" = chế độ tối của hệ điều hành → Teal–Mint tối; chế độ sáng → Giấy–tím. */
+const mayToi = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function giaoDienHieuLuc() {
   const gd = GIAO_DIEN.some(([k]) => k === layKG('giao_dien')) ? layKG('giao_dien') : 'giay-tim';   // giá trị lạ trong máy → về mặc định
+  return gd === 'theo-may' ? (mayToi && mayToi.matches ? 'teal-mint-toi' : 'giay-tim') : gd;
+}
+function apDungKG() {
+  const gd = giaoDienHieuLuc();
   document.documentElement.dataset.giaoDien = gd;
   document.documentElement.dataset.theme = gd;
   document.documentElement.dataset.matDo = layKG('mat_do');
 }
+if (mayToi && mayToi.addEventListener) mayToi.addEventListener('change', () => { if (layKG('giao_dien') === 'theo-may') apDungKG(); });
 apDungKG();
 
 const goc = document.getElementById('goc');
