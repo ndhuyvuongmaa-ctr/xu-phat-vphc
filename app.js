@@ -16,6 +16,7 @@ const MAN_HINH = {
   nhat_ky:    { nhan: 'Nhật ký hệ thống',        nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/nhat-ky.js') },
   danh_muc:   { nhan: 'Danh mục hành vi',        nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/danh-muc.js') },
   tai_khoan:  { nhan: 'Tài khoản & phân quyền',  nhom: 'cai_dat', vai: ['quan_tri'],                              tai: () => import('./views/tai-khoan.js') },
+  thanh_phan: { nhan: 'Kho thành phần',           nhom: 'cai_dat', vai: ['quan_tri'],                              tai: () => import('./views/thanh-phan.js') },   // XP-UI6: chỉ quản trị
 };
 const NHOM = [
   { ma: 'nhap', nhan: 'Nhập liệu hồ sơ', ngan: 'Nhập liệu' },
@@ -42,7 +43,7 @@ window.addEventListener('resize', apDungCo);
 
 // ---------- Không gian làm việc (XP-R2-7): giao diện + mật độ bảng, lưu trên máy từng người ----------
 // Giao diện = bộ biến CSS gắn theo html[data-giao-dien]; thêm giao diện mới chỉ cần thêm 1 khối biến trong styles.css + 1 dòng ở đây.
-const GIAO_DIEN = [['giay-tim', 'Giấy – tím'], ['teal-mint', 'Teal – Mint'], ['pastel-blueberry', 'Pastel Blueberry']];
+const GIAO_DIEN = [['giay-tim', 'Giấy – tím'], ['teal-mint', 'Teal – Mint'], ['pastel-blueberry', 'Pastel Blueberry'], ['pink-candy', 'Pink Candy']];
 const KG = { giao_dien: ['xp_giao_dien', 'giay-tim'], mat_do: ['xp_mat_do', 'gon'] };
 const layKG = (k) => localStorage.getItem(KG[k][0]) || KG[k][1];
 function apDungKG() {
@@ -132,7 +133,7 @@ async function dungManHinh() {
     const mod = await man.tai();
     const cung = manCuaNhom(man.nhom, vai);
     const tabCon = cung.length > 1
-      ? h('nav', { class: 'tab-con', 'aria-label': 'Mục con' }, cung.map((t) => h('a', { href: `#/${t}`, 'data-man': t, class: t === ten ? 'dang' : '' }, bieuTuong(t === 'vu' ? 'vu' : t === 'duyet' ? 'cho' : t === 'de_nghi' ? 'nhap' : t === 'danh_muc' ? 'qd' : t === 'bao_cao_yc' ? 'loc' : t, 16), MAN_HINH[t].nhan)))
+      ? h('nav', { class: 'tab-con', 'aria-label': 'Mục con' }, cung.map((t) => h('a', { href: `#/${t}`, 'data-man': t, class: t === ten ? 'dang' : '' }, bieuTuong(t === 'vu' ? 'vu' : t === 'duyet' ? 'cho' : t === 'de_nghi' ? 'nhap' : t === 'danh_muc' ? 'qd' : t === 'bao_cao_yc' ? 'loc' : t === 'thanh_phan' ? 'khien' : t, 16), MAN_HINH[t].nhan)))
       : null;
     const vung = h('div', { class: 'vung-man' });
     xoa(main);
