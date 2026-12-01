@@ -42,7 +42,7 @@ window.addEventListener('resize', apDungCo);
 
 // ---------- Không gian làm việc (XP-R2-7): giao diện + mật độ bảng, lưu trên máy từng người ----------
 // Giao diện = bộ biến CSS gắn theo html[data-giao-dien]; thêm giao diện mới chỉ cần thêm 1 khối biến trong styles.css + 1 dòng ở đây.
-const GIAO_DIEN = [['giay-tim', 'Giấy – tím'], ['teal-mint', 'Teal – Mint']];
+const GIAO_DIEN = [['giay-tim', 'Giấy – tím'], ['teal-mint', 'Teal – Mint'], ['pastel-blueberry', 'Pastel Blueberry']];
 const KG = { giao_dien: ['xp_giao_dien', 'giay-tim'], mat_do: ['xp_mat_do', 'gon'] };
 const layKG = (k) => localStorage.getItem(KG[k][0]) || KG[k][1];
 function apDungKG() {

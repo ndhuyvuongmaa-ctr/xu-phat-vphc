@@ -725,3 +725,71 @@ html[data-giao-dien="teal-mint"] .bd-duong-phu { stroke: var(--bac-ha); }
 html[data-giao-dien="teal-mint"] .cg-phu::before { background: var(--bac-ha); }
 html[data-giao-dien="teal-mint"] .bd-diem { fill: #fff; }
 html[data-giao-dien="teal-mint"] .de-nghi { border-left-color: var(--oai-huong); }
+
+/* ===== XP-UI5 — Giao diện thứ 3 "Pastel Blueberry" (Stitch "Pastel Kinetic"). Mặc định vẫn là "Giấy – tím" =====
+   Dùng bảng màu trong khối frontmatter của DESIGN.md (surface #fef7ff, primary #3e58a0…); phần mô tả chữ của tệp ghi mã màu khác (#5871BB, #F8EFF4)
+   nên theo bản frontmatter — #5871BB chỉ đạt 4.67:1 với chữ trắng, #3e58a0 đạt 6.76:1.
+   Font "Plus Jakarta Sans": chỉ dùng nếu máy đã cài (CSP cấm tải ngoài, không có tệp font để đóng gói); không có thì font hệ thống. */
+html[data-giao-dien="pastel-blueberry"], html[data-theme="pastel-blueberry"] {
+  --giay: #fef7ff; --giay-sau: #f3eafd;
+  --chu: #1d1a26; --chu-nhat: #444651; --goi-y: #757682; --vien: #e3dbee; --vien-dam: #c5c6d2;
+  --the-tren: #ffffff; --the-duoi: #ffffff; --the-dac: #ffffff; --kinh: rgba(254, 247, 255, .88);
+  --chinh: #3e58a0; --chinh-dam: #324d9e; --chinh-nhat: #dbe1ff; --chinh-mo: #f8f1ff; --oai-huong: #5871bb; --nhat-xanh: #b4c9fe; --tim-nhat: #eddcfd; --tim-dam: #635772;
+  --tot: #1f6b40; --xau: #ba1a1a; --canh-bao: #7a5200;
+  --tot-nhat: #e3f1e8; --xau-nhat: #ffdad6; --canh-bao-nhat: #fdeedb;
+  --cham-tot: #5aa37d; --cham-cb: #d9a441; --cham-xau: #ba1a1a;
+  --g0: 8px; --g1: 12px; --g2: 16px; --g3: 24px;
+  --bong-the: 0 4px 20px -2px rgba(62, 88, 160, .07);
+  --bong-noi: 0 24px 48px -8px rgba(29, 26, 38, .16);
+  font-family: "Plus Jakarta Sans", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+}
+html[data-giao-dien="pastel-blueberry"] body { background: var(--giay); }
+html[data-giao-dien="pastel-blueberry"] :focus-visible { outline-color: var(--oai-huong); }
+html[data-giao-dien="pastel-blueberry"] input:focus, html[data-giao-dien="pastel-blueberry"] select:focus, html[data-giao-dien="pastel-blueberry"] textarea:focus { box-shadow: 0 0 0 3px rgba(122, 147, 215, .3); border-color: var(--chinh); }
+html[data-giao-dien="pastel-blueberry"] input::placeholder, html[data-giao-dien="pastel-blueberry"] textarea::placeholder { color: var(--goi-y); }
+/* Card trắng, viền 1px mảnh + bóng tầng 1; hover nhấc lên tầng 2 */
+html[data-giao-dien="pastel-blueberry"] .the { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; border-color: var(--vien); border-radius: 20px; box-shadow: var(--bong-the); }
+html[data-giao-dien="pastel-blueberry"] .the.bam-duoc:hover { box-shadow: 0 12px 32px -4px rgba(62, 88, 160, .14); border-color: var(--nhat-xanh); }
+html[data-giao-dien="pastel-blueberry"] input, html[data-giao-dien="pastel-blueberry"] select, html[data-giao-dien="pastel-blueberry"] textarea,
+html[data-giao-dien="pastel-blueberry"] .dk-loc, html[data-giao-dien="pastel-blueberry"] .mau, html[data-giao-dien="pastel-blueberry"] .nhom-nut { background: #fff; }
+html[data-giao-dien="pastel-blueberry"] fieldset { background: var(--chinh-mo); }
+/* Nút: dạng viên thuốc. Chính = xanh đặc; phụ = nền xanh phấn không viền, chữ xanh đậm */
+html[data-giao-dien="pastel-blueberry"] button, html[data-giao-dien="pastel-blueberry"] a.nut { background: var(--chinh-nhat); color: #27438a; border-color: transparent; border-radius: 9999px; font-weight: 600; padding-left: 16px; padding-right: 16px; }
+html[data-giao-dien="pastel-blueberry"] button:hover:not(:disabled), html[data-giao-dien="pastel-blueberry"] a.nut:hover { background: var(--nhat-xanh); border-color: transparent; color: #27438a; }
+html[data-giao-dien="pastel-blueberry"] button.chinh, html[data-giao-dien="pastel-blueberry"] .nut.chinh, html[data-giao-dien="pastel-blueberry"] a.nut.chinh { background: var(--chinh); border-color: var(--chinh); color: #fff; }
+html[data-giao-dien="pastel-blueberry"] button.chinh:hover:not(:disabled), html[data-giao-dien="pastel-blueberry"] .nut.chinh:hover, html[data-giao-dien="pastel-blueberry"] a.nut.chinh:hover { background: var(--chinh-dam); border-color: var(--chinh-dam); color: #fff; }
+html[data-giao-dien="pastel-blueberry"] button.nguy { background: #fff; color: var(--xau); border-color: #f0b8b4; }
+html[data-giao-dien="pastel-blueberry"] button.nguy:hover:not(:disabled) { background: var(--xau-nhat); color: #93000a; border-color: var(--xau); }
+html[data-giao-dien="pastel-blueberry"] button.nho { padding-left: 12px; padding-right: 12px; }
+html[data-giao-dien="pastel-blueberry"] .avatar, html[data-giao-dien="pastel-blueberry"] .thuong-hieu .logo { background: var(--chinh); color: #fff; }
+/* Điều hướng: mục đang chọn = viên thuốc xanh phấn, chữ xanh đậm */
+html[data-giao-dien="pastel-blueberry"] nav.tab a { border-radius: 9999px; }
+html[data-giao-dien="pastel-blueberry"] nav.tab a.dang { background: var(--chinh-nhat); color: #27438a; box-shadow: none; }
+html[data-giao-dien="pastel-blueberry"] nav.tab a.dang .dem { background: var(--chinh); color: #fff; }
+html[data-giao-dien="pastel-blueberry"] nav.tab-con a, html[data-giao-dien="pastel-blueberry"] .phan-doan button { border-radius: 9999px; }
+html[data-giao-dien="pastel-blueberry"] nav.tab-con a.dang, html[data-giao-dien="pastel-blueberry"] .phan-doan button.dang { background: #fff; color: var(--chinh); box-shadow: 0 2px 10px -2px rgba(62, 88, 160, .18); }
+html[data-giao-dien="pastel-blueberry"] .nut-trang button.dang { background: var(--chinh); border-color: var(--chinh); color: #fff; }
+/* Bảng: đầu nền #f8f1ff, hàng hover #f8f1ff, hàng chọn viền trái 3px xanh (không đụng bảng xem trước trang in) */
+html[data-giao-dien="pastel-blueberry"] main table:not(.bang-giay) th { background: var(--chinh-mo); color: var(--chu-nhat); border-bottom: 1px solid var(--vien-dam); }
+html[data-giao-dien="pastel-blueberry"] main table:not(.bang-giay) td { border-bottom: 1px solid var(--vien); }
+html[data-giao-dien="pastel-blueberry"] main table:not(.bang-giay) tbody tr:nth-child(even) { background: transparent; }
+html[data-giao-dien="pastel-blueberry"] main table:not(.bang-giay) tbody tr:hover { background: var(--chinh-mo); }
+html[data-giao-dien="pastel-blueberry"] main table:not(.bang-giay) tr.chon { background: var(--giay-sau); }
+html[data-giao-dien="pastel-blueberry"] main table:not(.bang-giay) tr.chon td:first-child { box-shadow: inset 3px 0 0 var(--chinh); }
+html[data-giao-dien="pastel-blueberry"] main table:not(.bang-giay) .tong td, html[data-giao-dien="pastel-blueberry"] .bang-yc tr.tong td, html[data-giao-dien="pastel-blueberry"] .bang-yc tr.tong-phu td { background: var(--giay-sau); }
+html[data-giao-dien="pastel-blueberry"] .bang-yc tr.nhom-dau td { background: var(--chinh-nhat); color: #27438a; }
+html[data-giao-dien="pastel-blueberry"] .nut-sap:hover:not(:disabled) { background: none; color: var(--chinh); }
+/* Huy hiệu: viên thuốc màu phấn, chữ đậm */
+html[data-giao-dien="pastel-blueberry"] .nhan { background: var(--tim-nhat); border: 0; border-radius: 9999px; padding: 3px 12px; font-weight: 600; color: var(--chu); }
+html[data-giao-dien="pastel-blueberry"] .nhan.tot { background: var(--tot-nhat); color: var(--tot); }
+html[data-giao-dien="pastel-blueberry"] .nhan.cho { background: var(--canh-bao-nhat); color: var(--canh-bao); }
+html[data-giao-dien="pastel-blueberry"] .nhan.xau { background: var(--xau-nhat); color: #93000a; }
+html[data-giao-dien="pastel-blueberry"] .chip-loc { background: var(--tim-nhat); color: var(--chu); border: 0; }
+html[data-giao-dien="pastel-blueberry"] .bo-chip:hover:not(:disabled) { background: rgba(62, 88, 160, .12); }
+html[data-giao-dien="pastel-blueberry"] .ma-mau, html[data-giao-dien="pastel-blueberry"] code { background: var(--giay-sau); border-radius: var(--g0); color: var(--chu); }
+html[data-giao-dien="pastel-blueberry"] .so-lon { color: var(--chu); }
+html[data-giao-dien="pastel-blueberry"] .bd-nen { fill: rgba(62, 88, 160, .1); }
+html[data-giao-dien="pastel-blueberry"] .bd-duong-phu { stroke: #7a93d7; }
+html[data-giao-dien="pastel-blueberry"] .cg-phu::before { background: #7a93d7; }
+html[data-giao-dien="pastel-blueberry"] .bd-diem { fill: #fff; }
+html[data-giao-dien="pastel-blueberry"] .de-nghi { border-left-color: var(--chinh); }
