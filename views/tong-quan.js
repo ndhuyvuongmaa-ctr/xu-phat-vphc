@@ -113,7 +113,7 @@ export async function hien(ctx, main) {
           ['Đã thi hành xong', qd.filter((v) => v.thi_hanh === 'da_xong').length], ['Kết quả khác', nay.vuKy.filter((v) => !['da_ra_qd', 'chua_ra_qd'].includes(v.ket_qua_vu)).length]]
           .map(([ten, n]) => ({ ten, n, phu: '' }));
       } else {
-        dong = ctx.donVi.map((d) => ({ ten: `${d.ten}`, ma: d.ma, n: nay.vuKy.filter((v) => v.don_vi === d.ma).length, phu: tienVN(nay.b.theo_don_vi.find((r) => r.don_vi === d.ma)?.cot[22] || 0) }))
+        dong = ctx.donVi.map((d) => ({ ten: `${d.ten}`, ma: d.ma, n: nay.vuKy.filter((v) => v.don_vi === d.ma).length, phu: tienVN(nay.b.theo_don_vi_nhap.find((r) => r.don_vi === d.ma)?.cot[22] || 0) }))
           .filter((d) => d.n > 0).sort((a, b) => b.n - a.n);
       }
       const tong = laNguoiNhap ? nay.vuKy.length : dong.reduce((s, d) => s + d.n, 0);

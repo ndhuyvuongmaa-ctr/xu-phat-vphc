@@ -1,6 +1,7 @@
 // Danh sách ô của một vụ: dùng chung cho form đề nghị, bảng trước/sau khi duyệt, chi tiết vụ.
 // Khoá `k` khớp cột bảng `vu` (xem migrations/001_luoc_do.sql). Không có số liệu pháp lý ở đây.
 import { tienVN, ngayVN } from './dom.js';
+import { DON_VI_RA_QD } from './don-vi-ra-qd.js';
 
 export const LOAI_DOI_TUONG = [
   ['to_chuc', 'Tổ chức'],
@@ -42,6 +43,7 @@ export const TRUONG = [
   { k: 'so_qd', nhan: 'Số quyết định', kieu: 'chu', nhom: 'Quyết định xử phạt' },
   { k: 'ngay_qd', nhan: 'Ngày quyết định', kieu: 'ngay', nhom: 'Quyết định xử phạt' },
   { k: 'nguoi_ra_qd', nhan: 'Người ra quyết định (họ tên, chức vụ)', kieu: 'chu', nhom: 'Quyết định xử phạt' },
+  { k: 'don_vi_ra_qd', nhan: 'Đơn vị ban hành quyết định', kieu: 'don_vi_ra_qd', chon: DON_VI_RA_QD, nhom: 'Quyết định xử phạt' },
   { k: 'can_cu', nhan: 'Văn bản QPPL áp dụng (căn cứ)', kieu: 'chu_dai', nhom: 'Quyết định xử phạt' },
   { k: 'hinh_thuc', nhan: 'Hình thức xử phạt chính', kieu: 'chu', nhom: 'Quyết định xử phạt' },
   { k: 'so_tien', nhan: 'Số tiền phạt (đồng)', kieu: 'so', nhom: 'Quyết định xử phạt' },
@@ -79,6 +81,7 @@ export function hienGiaTri(k, v) {
   if (t.kieu === 'ngay') return ngayVN(v);
   if (t.kieu === 'so') return tienVN(v);
   if (t.kieu === 'bool') return v ? 'Có' : 'Không';
+  if (t.kieu === 'don_vi_ra_qd') return String(v);   // chỉ hiện mã (DAD, CXR…)
   if (t.kieu === 'chon' || t.kieu === 'cot_khac') return (t.chon.find(([g]) => g === v) || [, v])[1];
   return String(v);
 }

@@ -15,8 +15,8 @@ const GIOI_HAN_O = 32000;
 export const COT_SO_EXCEL = [
   COT.find((c) => c.ma === 'tt'),
   ...COT.filter((c) => c.ma !== 'tt' && c.ma !== 'ma_vu' && c.nhom !== 'THÔNG TIN CỦA HỆ THỐNG'),
-  { ...COT.find((c) => c.ma === 'ma_vu'), co_dinh: false },
   ...COT.filter((c) => c.nhom === 'THÔNG TIN CỦA HỆ THỐNG').map((c) => ({ ...c, nhom: undefined })),
+  { ...COT.find((c) => c.ma === 'ma_vu'), co_dinh: false },   // XP-R5-1: Mã vụ ở cột cuối
 ];
 const COT_NOP = [
   ['Mã vụ', (l) => l.ma_vu], ['Đơn vị', (l) => l.don_vi], ['Loại khoản', (l) => N_LN[l.loai] || l.loai],

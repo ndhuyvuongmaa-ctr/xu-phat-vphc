@@ -3,6 +3,7 @@
 // đã gắn lần nộp (gopLanNop); quyền thấy vụ nào do RLS của máy chủ quyết định, module này không lọc theo đơn vị.
 import { ngayISO, ngayVN, trongKy, kyThang } from './ky.js';
 import { LOAI_DOI_TUONG, KET_QUA_VU, THI_HANH, LOAI_LAN_NOP } from '../truong.js';
+import { DON_VI_RA_QD } from '../don-vi-ra-qd.js';
 
 const N_LOAI = Object.fromEntries(LOAI_DOI_TUONG), N_KQ = Object.fromEntries(KET_QUA_VU), N_TH = Object.fromEntries(THI_HANH);
 const tienVN = (n) => Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -34,6 +35,7 @@ export const COT_YC = [
   { ma: 'so_qd', nhan: 'Số quyết định', kieu: 'chu', gt: (v) => v.so_qd },
   { ma: 'ngay_qd', nhan: 'Ngày quyết định', kieu: 'ngay', gt: (v) => ngayISO(v.ngay_qd) },
   { ma: 'nguoi_ra_qd', nhan: 'Người ra quyết định', kieu: 'chu', gt: (v) => v.nguoi_ra_qd },
+  { ma: 'don_vi_ra_qd', nhan: 'Đơn vị ban hành quyết định', kieu: 'danh_muc', ds: DON_VI_RA_QD, gt: (v) => v.don_vi_ra_qd || '', hien: (v) => v.don_vi_ra_qd || '' },
   { ma: 'can_cu', nhan: 'Văn bản QPPL áp dụng', kieu: 'chu', dai: true, gt: (v) => v.can_cu },
   { ma: 'hinh_thuc', nhan: 'Hình thức xử phạt chính', kieu: 'chu', gt: (v) => v.hinh_thuc },
   { ma: 'so_tien', nhan: 'Số tiền phạt', kieu: 'tien', gt: (v) => Number(v.so_tien) || 0 },

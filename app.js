@@ -11,6 +11,7 @@ const MAN_HINH = {
   duyet:      { nhan: 'Hồ sơ chờ duyệt',         nhom: 'nhap',    vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/duyet.js') },
   tong_quan:  { nhan: 'Tổng hợp số liệu',        nhom: 'tong',    vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/tong-quan.js') },
   bao_cao:    { nhan: 'Báo cáo theo mẫu',        nhom: 'bao_cao', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/bao-cao.js') },
+  phu_luc:    { nhan: 'Phụ lục báo cáo',          nhom: 'bao_cao', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/phu-luc.js') },
   bao_cao_yc: { nhan: 'Báo cáo theo yêu cầu',    nhom: 'bao_cao', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/bao-cao-yc.js') },
   khoa:       { nhan: 'Chốt số liệu kỳ',         nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/khoa.js') },
   nhat_ky:    { nhan: 'Nhật ký hệ thống',        nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/nhat-ky.js') },

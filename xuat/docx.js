@@ -62,9 +62,16 @@ export async function taoBieu01Docx(mau, bieu) {
     for (const c of SO_COT) kq = dienO(kq, c - 1, c >= 22 ? tienVN(cot[c]) : String(cot[c]));   // ô 3 = cột (3) …
     return kq;
   };
-  const moiDuLieu = dienHang(hangDuLieu, bieu.gui_di.ten);
+  // XP-R5-1: mỗi đơn vị BAN HÀNH quyết định một dòng (nhân dòng mẫu, giữ định dạng ô), rồi dòng Tổng cộng. Không có số liệu → 1 dòng tên cơ quan như trước.
+  const dsDong = bieu.theo_ban_hanh && bieu.theo_ban_hanh.length ? bieu.theo_ban_hanh : [{ stt: 1, don_vi: bieu.gui_di.ten, cot: bieu.gui_di.cot }];
+  const dienDong = (h2, d) => {
+    let kq = dienO(h2, 0, String(d.stt)); kq = dienO(kq, 1, d.don_vi);
+    for (const c of SO_COT) kq = dienO(kq, c - 1, c >= 22 ? tienVN(d.cot[c]) : String(d.cot[c]));
+    return kq;
+  };
+  const cacDong = dsDong.map((d) => dienDong(hangDuLieu, d)).join('');
   const moiTong = dienHang(hangTong, null);
-  xml = xml.replace(hangDuLieu, () => moiDuLieu).replace(hangTong, () => moiTong);
+  xml = xml.replace(hangDuLieu, () => cacDong).replace(hangTong, () => moiTong);
   z.file('word/document.xml', xml);
   return z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
@@ -106,9 +113,12 @@ function hangTrong(hangMau, chuaNhap) {
 }
 
 /** Dựng các hàng số liệu cho bảng tự do (Phụ lục 1/2): TT + n cột; ô trống tô vàng (trừ cột ghi chú cuối). */
+const VIEN = '<w:tcBorders>' + ['top', 'left', 'bottom', 'right'].map((c) => `<w:${c} w:val="single" w:sz="4" w:space="0" w:color="auto"/>`).join('') + '</w:tcBorders>';
+/** Bỏ dòng toàn khoảng trắng (R5-C2) */
+const locHang = (ds) => (Array.isArray(ds) ? ds.filter((r) => Array.isArray(r) && r.some((c) => String(c ?? '').trim() !== '')) : []);
 function hangSoLieu(bangXml, dsHang) {
   const rong = [...bangXml.match(/<w:tblGrid>[\s\S]*?<\/w:tblGrid>/)[0].matchAll(/w:w="(\d+)"/g)].map((m) => m[1]);
-  const o = (w, t, vang) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${vang ? `<w:shd w:val="clear" w:color="auto" w:fill="${VANG}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t xml:space="preserve">${chuXml(t)}</w:t></w:r></w:p></w:tc>`;
+  const o = (w, t, vang) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${VIEN}${vang ? `<w:shd w:val="clear" w:color="auto" w:fill="${VANG}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:t xml:space="preserve">${chuXml(t)}</w:t></w:r></w:p></w:tc>`;
   return dsHang.map((r, i) => `<w:tr><w:trPr><w:trHeight w:val="525" w:hRule="atLeast"/></w:trPr>${o(rong[0], String(i + 1), false)}${rong.slice(1).map((w, j) => {
     const g = String(r[j] ?? '').trim();
     return o(w, g, false);   // XP-R2-5: ô trống để trống, không tô vàng (chỉ còn số CV / ngày ký / người ký tô vàng)
@@ -139,7 +149,8 @@ export async function taoBaoCaoThangDocx(mau, d) {
   if (bang.length !== 3) throw new Error(`Mẫu báo cáo tháng có ${bang.length} bảng (mong 3) — mẫu đã bị đổi?`);
   const dienBangTuDo = (t, dsHang) => {
     const hang = t.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g);
-    const co = Array.isArray(dsHang) && dsHang.length > 0;
+    dsHang = locHang(dsHang);
+    const co = dsHang.length > 0;
     if (co) return t.replace(hang[1], () => hangSoLieu(t, dsHang));
     return t.replace(hang[1], () => hangTrong(hang[1], false));   // XP-R2-5: chưa nhập = "Không"
   };

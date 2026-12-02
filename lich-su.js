@@ -3,10 +3,10 @@ import { h, gioVN } from './dom.js';
 import { NHAN, hienGiaTri } from './truong.js';
 
 export const NHAN_HANH_DONG = {
-  gui_de_nghi_them: 'Gửi đề nghị thêm vụ', gui_de_nghi_sua: 'Gửi đề nghị sửa vụ', gui_de_nghi_huy: 'Gửi đề nghị huỷ vụ',
+  dien_don_vi_ra_qd: 'Điền Đơn vị ban hành quyết định (dữ liệu cũ)', gui_de_nghi_them: 'Gửi đề nghị thêm vụ', gui_de_nghi_sua: 'Gửi đề nghị sửa vụ', gui_de_nghi_huy: 'Gửi đề nghị huỷ vụ',
   rut_de_nghi: 'Rút đề nghị', tra_lai: 'Trả lại đề nghị',
   duyet_them: 'Duyệt: thêm vụ', duyet_sua: 'Duyệt: sửa vụ', duyet_huy: 'Duyệt: huỷ vụ', nhap_ban_dau: 'Nhập ban đầu',
-  khoa_ky: 'Khoá kỳ', mo_khoa: 'Mở khoá kỳ', luu_bao_cao_ngoai: 'Lưu phần báo cáo ngoài xử phạt',
+  khoa_ky: 'Khoá kỳ', mo_khoa: 'Mở khoá kỳ', luu_bao_cao_ngoai: 'Lưu phần báo cáo ngoài xử phạt', luu_kh_kiem_tra: 'Lưu dòng Phụ lục 1 (kế hoạch kiểm tra)', huy_kh_kiem_tra: 'Huỷ dòng Phụ lục 1', luu_cuoc_kiem_tra: 'Lưu cuộc kiểm tra (Phụ lục 2)', huy_cuoc_kiem_tra: 'Huỷ cuộc kiểm tra', sap_xep_phu_luc: 'Đổi thứ tự dòng phụ lục', luu_phu_luc_ky: 'Lưu số cuộc / đề cương tiếp công dân', chep_phu_luc_ky: 'Chép đề cương từ kỳ trước',
   sua_truc_tiep: 'Pháp chế sửa trực tiếp', sua_ky_khoa: 'Sửa trực tiếp — KỲ ĐÃ CHỐT', sao_luu_ban_cu: 'Sao lưu bản cũ',
   them_danh_muc: 'Thêm vào danh mục hành vi', sua_danh_muc: 'Sửa danh mục hành vi', dong_danh_muc: 'Đóng dòng danh mục (hết hiệu lực)', dat_mau_ma_vu: 'Đổi cấu trúc mã hồ sơ',
   them_tai_khoan: 'Thêm tài khoản', sua_tai_khoan: 'Sửa tài khoản', dat_don_vi: 'Cập nhật đơn vị',

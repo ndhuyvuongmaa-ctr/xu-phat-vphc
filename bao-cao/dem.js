@@ -13,10 +13,13 @@
 //  5. Đối tượng bị xử phạt (cột 10–15) và quyết định (cột 16–21): CHỈ tính vụ có quyết định (kết quả "đã ra quyết định").
 //  6. Kết quả vụ "khác": người nhập chọn thêm cột Biểu 01 để xếp vào (3, 5, 6, 7, 8 hoặc 9) để biểu luôn cân.
 //  7. Biểu 01 tính TRONG KỲ, không cộng dồn. Vụ đã huỷ không tính.
+//  9. XP-R5-1: Biểu 01 tách DÒNG THEO ĐƠN VỊ BAN HÀNH QUYẾT ĐỊNH (DAD, CXR, HUI…; chỉ đơn vị có số liệu trong kỳ) + dòng Tổng cộng;
+//     vụ chưa có QĐ xếp theo don_vi_ra_qd nếu có, không thì theo đơn vị nhập (phòng ở Đà Nẵng → DAD). Tổng các dòng phải bằng tổng cũ (kiem_tong).
 //  8. Kỳ quý/năm: lấy từ đầu kỳ của tháng đầu đến cuối kỳ của tháng cuối (ngayDauKy ở ky.js, mặc định 10).
 // Trùng số QĐ (chặn lúc nhập) = cùng số + cùng đơn vị + cùng năm của ngày QĐ — xem migrations/002.
 
 import { ngayISO, ngayVNBaoCao, trongKy } from './ky.js';
+import { donViBanHanh } from '../don-vi-ra-qd.js';
 
 /** Giá trị đổi được. Mọi hàm đếm đọc từ đây (hoặc từ tuỳ chọn `quyTac` truyền vào). */
 export const QUY_TAC = {
@@ -200,10 +203,23 @@ export function tinhBieu01(dsVu, ky, { tenCoQuan = 'Cảng vụ Hàng không mi�
     return { stt: i + 1, don_vi: dv, cot: t.cot, canh_bao: t.canh_bao };
   });
   const kiemTra = kiemRangBuoc(tong.cot);
+  // XP-R5-1: dòng theo đơn vị BAN HÀNH quyết định
+  const nhomBH = new Map();
+  for (const v of vus) { const k = donViBanHanh(v); if (!nhomBH.has(k)) nhomBH.set(k, []); nhomBH.get(k).push(v); }
+  const thuTu = (k) => (k === 'DAD' ? '0' : `1${k}`);   // DAD đứng đầu, rồi các đại diện theo mã
+  const coSo = (cot) => SO_COT.some((c) => Number(cot[c]) !== 0);
+  const theoBanHanh = [...nhomBH.keys()].sort((a, b) => thuTu(a).localeCompare(thuTu(b))).map((k) => {
+    const t = tinhNhom(nhomBH.get(k), ky, quyTac);
+    return { don_vi: k, cot: t.cot, canh_bao: t.canh_bao };
+  }).filter((d) => coSo(d.cot)).map((d, i) => ({ stt: i + 1, ...d }));
+  const lechTong = SO_COT.filter((c) => theoBanHanh.reduce((t, d) => t + Number(d.cot[c]), 0) !== Number(tong.cot[c]));
   return {
     ky,
     gui_di: { stt: 1, ten: tenCoQuan, cot: tong.cot },
-    theo_don_vi: theoDonVi,
+    theo_don_vi: theoBanHanh,        // R5-F1: tách theo đơn vị BAN HÀNH quyết định (DAD, CXR…); tổng các dòng = tổng cũ
+    theo_don_vi_nhap: theoDonVi,     // tách theo đơn vị NHẬP (dùng cho màn Tổng hợp từng đơn vị)
+    theo_ban_hanh: theoBanHanh,
+    kiem_tong: { khop: lechTong.length === 0, cot_lech: lechTong },
     kiem_tra: kiemTra,
     canh_bao: tong.canh_bao,
     ghi_chu_he_thong: GHI_CHU_HE_THONG,
@@ -234,7 +250,7 @@ export function tinhPhuLuc3(dsVu, ky) {
     so_tien: v.so_tien > 0 ? tienVN(v.so_tien) : '',
     bo_sung: chuoiRong(v.phat_bo_sung) ? 'Không' : v.phat_bo_sung,
     khac_phuc: chuoiRong(v.khac_phuc) ? 'Không' : v.khac_phuc,
-    ghi_chu: v.don_vi,
+    ghi_chu: donViBanHanh(v),   // XP-R5-1: đơn vị ban hành (phòng ở Đà Nẵng ghi DAD)
     ma_vu: v.ma_vu,
   }));
   return {

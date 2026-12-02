@@ -3,6 +3,7 @@ import { h, xoa, tienVN } from './dom.js';
 import { TRUONG, LOAI_LAN_NOP } from './truong.js';
 import { bangNhatKy } from './lich-su.js';
 import { LY_DO_THEM } from './truong.js';
+import { goiYDonViRaQD, canhBaoDonViRaQD } from './don-vi-ra-qd.js';
 
 // Các ô của vụ đã chốt kỳ VẪN được đề nghị đổi (kèm ngày sau ngày chốt)
 const MO_SAU_CHOT = new Set(['thi_hanh', 'ngay_thi_hanh', 'hoan_mien_giam', 'ngay_hoan_mien_giam', 'cuong_che', 'ngay_cuong_che', 'khieu_nai', 'ngay_khieu_nai']);
@@ -36,6 +37,15 @@ function dungO(t, giaTri, tuDong) {
     return { phanTu: h('div', { class: 'o rong' }, h('span', { class: t.batBuoc ? 'nhat bat-buoc' : 'nhat' }, t.nhan), nhom, khacO), lay,
       layKhac: khacO ? () => chuoiHoacNull(khacO.value) : null, datGiaTri: (g) => { const r = nhom.querySelector(`input[value="${g}"]`); if (r) r.checked = true; } };
   }
+  if (t.kieu === 'don_vi_ra_qd') {
+    // XP-R5-1: ô chọn + dòng "hệ gợi ý" + cảnh báo vàng khi lệch đơn vị nhập (không chặn). Việc gợi ý/cảnh báo nối ở ganDonViRaQD().
+    const sel = h('select', { id, 'aria-label': t.nhan }, h('option', { value: '' }, '— chưa chọn —'),
+      t.chon.map(([g, nhan]) => h('option', { value: g, selected: giaTri[t.k] === g }, nhan)));
+    const goiY = h('div', { class: 'nhat', 'data-goi-y-dv': '' });
+    const canhBao = h('div', { class: 'hop cb', hidden: true, role: 'status' });
+    const phanTu = h('label', { class: 'o', for: id }, h('span', {}, t.nhan), sel, goiY, canhBao);
+    return { phanTu, sel, goiY, canhBao, lay: () => (sel.value === '' ? null : sel.value) };
+  }
   if (t.kieu === 'cot_khac') {
     // Chỉ hiện khi kết quả vụ = "khác"; bắt buộc chọn để biểu luôn cân
     const sel = h('select', { id, 'aria-label': t.nhan }, h('option', { value: '' }, '— chọn cột —'),
@@ -55,6 +65,25 @@ function dungO(t, giaTri, tuDong) {
   if (t.k === 'so_qd') o.addEventListener('input', () => tuDong.onSoQD && tuDong.onSoQD(o.value));
   const lay = () => (t.kieu === 'so' ? Number(String(o.value).replace(/[^\d]/g, '')) || 0 : t.kieu === 'ngay' ? (o.value || null) : chuoiHoacNull(o.value));
   return { phanTu: h('label', { class: `o${t.kieu === 'chu_dai' ? ' rong' : ''}`, for: id }, h('span', { class: t.batBuoc ? 'bat-buoc' : '' }, t.nhan), o), lay };
+}
+
+/**
+ * XP-R5-1: nối ô "Người ra quyết định" → gợi ý "Đơn vị ban hành quyết định" (người nhập sửa tay được; đã sửa tay thì không ghi đè),
+ * và hiện cảnh báo vàng khi đơn vị ban hành không khớp đơn vị nhập.
+ */
+function ganDonViRaQD(cac, donViNhap, daCoGiaTri) {
+  const o = cac.don_vi_ra_qd; const nguoi = cac.nguoi_ra_qd?.phanTu.querySelector('input');
+  if (!o || !nguoi) return;
+  let tay = daCoGiaTri;   // đã có giá trị sẵn (sửa vụ) hoặc người dùng tự chọn → không tự ghi đè
+  const capNhat = () => {
+    const g = goiYDonViRaQD(nguoi.value, donViNhap);
+    o.goiY.textContent = g ? `Hệ gợi ý: ${g} (từ chức vụ người ra quyết định)${o.sel.value === g ? '' : ' — bấm chọn nếu đúng'}` : '';
+    const cb = canhBaoDonViRaQD(o.sel.value, donViNhap);
+    o.canhBao.hidden = !cb; o.canhBao.textContent = cb || '';
+  };
+  nguoi.addEventListener('input', () => { if (!tay) { const g = goiYDonViRaQD(nguoi.value, donViNhap); o.sel.value = g || ''; } capNhat(); });
+  o.sel.addEventListener('change', () => { tay = o.sel.value !== ''; capNhat(); });
+  capNhat();
 }
 
 /** Bảng nhập các lần nộp tiền (nhiều đợt). Ngày nộp bắt buộc. */
@@ -173,6 +202,7 @@ export function moFormDeNghi(ctx, { loai, vu, dau, chot }) {
     }
   }
   tuDong.onChon('ket_qua_vu');
+  if (!chot) ganDonViRaQD(cac, vu?.don_vi || ctx.nguoi.don_vi, !!dienSan.don_vi_ra_qd);
   const lanNop = dungLanNop(dau?.lan_nop ? [...(goc.lan_nop || []), ...dau.lan_nop.filter((x) => !(goc.lan_nop || []).some((y) => JSON.stringify(chuanLanNop([y])) === JSON.stringify(chuanLanNop([x]))))] : goc.lan_nop, chot);
   const khungLoi = h('div', {});
   // XP-R2-2: thêm mới KHÔNG cần lý do (hệ tự ghi "Thêm vụ việc mới"); sửa thì bắt buộc để pháp chế hiểu vì sao đổi

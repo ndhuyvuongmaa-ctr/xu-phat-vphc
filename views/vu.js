@@ -18,7 +18,7 @@ function oSua(k, gt) {
   const nhan = NHAN[k] || k;
   if (!t) return null;
   let el, lay;
-  if (t.kieu === 'chon' || t.kieu === 'cot_khac') {
+  if (t.kieu === 'chon' || t.kieu === 'cot_khac' || t.kieu === 'don_vi_ra_qd') {
     el = h('select', { 'aria-label': nhan }, h('option', { value: '' }, '—'), t.chon.map(([g, n]) => h('option', { value: g, selected: String(gt ?? '') === String(g) }, n)));
     lay = () => (el.value === '' ? null : t.kieu === 'cot_khac' ? Number(el.value) : el.value);
   } else if (t.kieu === 'bool') {
@@ -153,7 +153,7 @@ export async function hien(ctx, main) {
     const cot = COT.filter((c) => c.co_dinh || !an.has(c.ma));
     const tang = tieuDe2Tang(cot);
     const thead = h('thead', {}, tang.map((dong, t) => h('tr', { class: `tang-${t + 1}` },
-      dong.map((o) => h('th', { colspan: o.cot > 1 ? o.cot : null, rowspan: o.hang > 1 ? o.hang : null, class: [o.c?.ma === 'tt' ? 'dinh-1' : '', o.c?.ma === 'ma_vu' ? 'dinh-2' : '', o.c ? '' : 'nhom'].join(' ').trim() || null }, o.nhan)),
+      dong.map((o) => h('th', { colspan: o.cot > 1 ? o.cot : null, rowspan: o.hang > 1 ? o.hang : null, class: [o.c?.ma === 'tt' ? 'dinh-1' : '', o.c?.ma === 'don_vi_ra_qd' ? 'dinh-2' : '', o.c ? '' : 'nhom'].join(' ').trim() || null }, o.nhan)),
       t === 0 ? h('th', { rowspan: tang.length, class: 'cot-thao-tac' }, 'Thao tác') : null)));
     const hang = ds.map((v, i) => {
       const dangSua = sua?.id === v.id;
@@ -161,7 +161,7 @@ export async function hien(ctx, main) {
         const coTheSua = dangSua && c.o && c.ma !== 'tt';
         const noiDung = c.ma === 'tt' ? String(i + 1) : c.ma === 'trang_thai' ? nhanTT(v) : (c.hien(v) || (coTheSua ? h('span', { class: 'o-trong-sua' }, '(trống — bấm để nhập)') : null));   // ô trống vẫn hiện khi đang sửa (điện thoại ẩn ô trống)
         const o = h('td', {
-          class: [c.ma === 'tt' ? 'dinh-1 so' : '', c.ma === 'ma_vu' ? 'dinh-2 ma' : '', c.dai ? 'dai' : '', c.laSo ? 'so' : '', c.ma === 'trang_thai' ? 'tt' : '', coTheSua ? 'co-the-sua' : ''].join(' ').trim() || null,
+          class: [c.ma === 'tt' ? 'dinh-1 so' : '', c.ma === 'don_vi_ra_qd' ? 'dinh-2' : '', c.ma === 'ma_vu' ? 'ma' : '', c.dai ? 'dai' : '', c.laSo ? 'so' : '', c.ma === 'trang_thai' ? 'tt' : '', coTheSua ? 'co-the-sua' : ''].join(' ').trim() || null,
           'data-nhan': c.ma === 'tt' ? '' : (c.nhom2 ? `${c.nhom2} — ${c.nhan}` : c.nhan),
           tabindex: coTheSua ? 0 : null,
           title: coTheSua ? 'Bấm để sửa ô này' : null,

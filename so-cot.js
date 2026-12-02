@@ -27,7 +27,7 @@ const theoDoiKhac = (v, k) => (v[k] ? (v.thi_hanh === 'da_xong' ? 'x' : 'Chưa x
 
 export const COT = [
   { ma: 'tt', nhan: 'TT', co_dinh: true },
-  { ma: 'ma_vu', nhan: 'Mã vụ', co_dinh: true, hien: (v) => v.ma_vu },
+  { ma: 'don_vi_ra_qd', nhan: 'Đơn vị ban hành quyết định', co_dinh: true, o: ['don_vi_ra_qd'], hien: (v) => v.don_vi_ra_qd },
   { ma: 'so_ngay_bb', nhom: NHOM_BB, nhan: 'Số; ngày ban hành biên bản', o: ['so_bb', 'ngay_bb'], hien: (v) => soNgay(v.so_bb, v.ngay_bb) },
   { ma: 'nguoi_lap_bb', nhom: NHOM_BB, nhan: 'Họ tên, chức vụ người lập biên bản', o: ['nguoi_lap_bb'], hien: (v) => v.nguoi_lap_bb },
   { ma: 'ten_vi_pham', nhom: NHOM_BB, nhan: 'Tên tổ chức, cá nhân vi phạm', o: ['ten_vi_pham'], hien: (v) => v.ten_vi_pham },
@@ -55,6 +55,8 @@ export const COT = [
   { ma: 'cuong_che', nhom: NHOM_HE, nhan: 'Cưỡng chế', o: ['cuong_che', 'ngay_cuong_che'], hien: (v) => coNgay(v.cuong_che, v.ngay_cuong_che) },
   { ma: 'khieu_nai', nhom: NHOM_HE, nhan: 'Khiếu nại, khởi kiện', o: ['khieu_nai', 'ngay_khieu_nai'], hien: (v) => coNgay(v.khieu_nai, v.ngay_khieu_nai) },
   { ma: 'trang_thai', nhom: NHOM_HE, nhan: 'Trạng thái', hien: (v) => nhanTrangThai(v) },
+  // XP-R5-1: Mã vụ ở CỘT CUỐI (chỉ để hệ theo dõi)
+  { ma: 'ma_vu', nhan: 'Mã vụ', hien: (v) => v.ma_vu },
 ];
 
 export const nhanTrangThai = (v) => (v.trang_thai === 'da_huy' ? (v.ban_goc_id ? 'Đã huỷ (bản cũ)' : 'Đã huỷ') : 'Hiệu lực');

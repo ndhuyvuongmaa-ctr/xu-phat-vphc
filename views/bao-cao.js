@@ -4,6 +4,7 @@ import { h, xoa, dat, tienVN, ngayVN, gioVN, dauTrang, bieuTuong } from '../dom.
 import { taoKhungXem } from '../xem-truoc.js';
 import { COT_SO_EXCEL } from '../xuat/xlsx.js';
 import { tieuDe2Tang } from '../so-cot.js';
+import { dungNgoai } from '../bao-cao/ngoai-bang.js';
 import { gopLanNop, kyThang, kyQuy, kyNam, taoKy, tinhBieu01, tinhPhuLuc3, dsDangXuLy, tongHopNhanh, TEN_COT, SO_COT } from '../bao-cao/index.js';
 
 const PHAN_NGOAI = [
@@ -86,7 +87,7 @@ function trangBieu01(ky, b) {
     h('div', { class: 'cuon-giay' }, bangGiay([
       h('tr', {}, h('th', { rowspan: 2 }, 'STT'), h('th', { rowspan: 2 }, 'Cơ quan/đơn vị ban hành quyết định'), NHOM_COT_01.map(([c, t]) => h('th', { colspan: c.length }, t))),
       h('tr', {}, SO_COT.map((c) => h('th', { title: TEN_COT[c] }, `(${c})`)))],
-    [h('tr', {}, h('td', { class: 'giua' }, '1'), h('td', {}, b.gui_di.ten), SO_COT.map((c) => o(b.gui_di.cot, c))),
+    [...(b.theo_ban_hanh?.length ? b.theo_ban_hanh : [{ stt: 1, don_vi: b.gui_di.ten, cot: b.gui_di.cot }]).map((d) => h('tr', {}, h('td', { class: 'giua' }, d.stt), h('td', {}, d.don_vi), SO_COT.map((c) => o(d.cot, c)))),
       h('tr', { class: 'dam' }, h('td', {}), h('td', {}, 'Tổng cộng'), SO_COT.map((c) => o(b.gui_di.cot, c)))])),
     h('ol', { class: 'chu-thich-cot', start: 3 }, SO_COT.map((c) => h('li', {}, TEN_COT[c]))))];
 }
@@ -150,9 +151,9 @@ export async function hien(ctx, main) {
       SO_COT.map((c) => h('td', { class: 'so' }, c >= 22 ? tienVN(cot[c]) : cot[c])));
     return h('div', { class: 'cuon' }, h('table', { class: 'bieu01' }, h('thead', {}, dau),
       h('tbody', {},
-        dong(b.gui_di.stt, `${b.gui_di.ten} (gửi đi)`, b.gui_di.cot, 'tong'),
-        h('tr', {}, h('td', { colspan: 2 + SO_COT.length, class: 'nhat' }, 'Tách theo đơn vị (nội bộ, không gửi đi):')),
-        b.theo_don_vi.map((d) => dong(d.stt, d.don_vi, d.cot)))));
+        // XP-R5-1: mỗi đơn vị BAN HÀNH quyết định (DAD, CXR, HUI…) một dòng, rồi Tổng cộng
+        (b.theo_ban_hanh || []).map((d) => dong(d.stt, d.don_vi, d.cot)),
+        dong('', `Tổng cộng — ${b.gui_di.ten}`, b.gui_di.cot, 'tong'))));
   };
 
   // ----- Xuất tệp (XP-S4): nạp mã xuất khi cần, dữ liệu lấy đúng như đang hiển thị -----
@@ -170,8 +171,7 @@ export async function hien(ctx, main) {
       } else {
         const { taoBaoCaoThangDocx } = await import('../xuat/docx.js');
         const mauBc = await (await fetch(new URL('../mau/bao-cao-thang.docx', import.meta.url))).arrayBuffer();
-        const ngoai = {};
-        for (const r of (await ctx.api.lay('bao_cao_ngoai')).filter((x) => x.ky_tu === ky.tu && x.ky_den === ky.den)) ngoai[r.loai] = r.noi_dung;
+        const { ngoai } = await layNgoai(ky);
         taiXuong(`Bao-cao-${tenTep(ky, 'thang')}.docx`, await taoBaoCaoThangDocx(mauBc, { ky, pl3: tinhPhuLuc3(dsVu, ky), ngoai }), MIME_DOCX);
       }
       ctx.thongBao('Đã tạo tệp — xem trong thư mục Tải xuống.');
@@ -187,7 +187,10 @@ export async function hien(ctx, main) {
 
   const layNgoai = async (ky) => {
     const ds = (await ctx.api.lay('bao_cao_ngoai')).filter((r) => r.ky_tu === ky.tu && r.ky_den === ky.den);
-    return { ds, ngoai: Object.fromEntries(ds.map((r) => [r.loai, r.noi_dung])) };
+    const cu = Object.fromEntries(ds.map((r) => [r.loai, r.noi_dung]));
+    // XP-R5-2: bảng mới (Phụ lục 1, 2, đề cương) đè dữ liệu cũ phần nào có số liệu; phần nào bảng mới chưa có thì giữ hộp chữ cũ
+    const [kh, cuoc, phuLucKy] = await Promise.all([ctx.api.lay('kh_kiem_tra'), ctx.api.lay('cuoc_kiem_tra'), ctx.api.lay('phu_luc_ky')]);
+    return { ds, ...dungNgoai({ kh, cuoc, phuLucKy, cu }, ky) };
   };
 
   const veXem = async () => {
@@ -290,6 +293,7 @@ export async function hien(ctx, main) {
     const theoLoai = Object.fromEntries(ds.map((r) => [r.loai, r]));
     xoa(khungNgoai).append(h('div', { class: 'the' },
       h('h3', {}, h('span', { class: 'so-muc' }, '04'), `Số liệu ngoài xử phạt — ${ky.nhan}`),
+      h('div', { class: 'hop ok' }, 'Phụ lục 1, Phụ lục 2 và đề cương tiếp công dân nay nhập dạng bảng ở màn ', h('a', { href: '#/phu_luc' }, 'Phụ lục báo cáo'), '. Dữ liệu ở bảng mới được ưu tiên; ô chữ dưới đây chỉ còn dùng khi bảng mới chưa có gì (dữ liệu cũ vẫn giữ).'),
       h('p', { class: 'nhat' }, 'Chỉ người duyệt và quản trị thấy. Không cần qua duyệt. Ô để trống sẽ ghi "Không" trong báo cáo gửi Cục.'),
       PHAN_NGOAI.map((p) => {
         const cu = theoLoai[p.loai];

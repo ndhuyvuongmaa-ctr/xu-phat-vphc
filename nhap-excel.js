@@ -5,6 +5,7 @@ import { h, xoa, ngayVN } from './dom.js';
 import { taiJSZip, taiXuong, MIME_XLSX } from './xuat/goi.js';
 import { sheetNhieuTang, dongGoiXlsx, giaTriO, COT_SO_EXCEL } from './xuat/xlsx.js';
 import { LOAI_DOI_TUONG, KET_QUA_VU, hienGiaTri } from './truong.js';
+import { MA_DON_VI_RA_QD, goiYDonViRaQD } from './don-vi-ra-qd.js';
 
 export const GIOI_HAN_DONG = 500;
 import { LY_DO_THEM } from './truong.js';
@@ -15,7 +16,7 @@ export const COT_MAU = COT_SO_EXCEL.filter((c) => !BO.has(c.ma));
 
 const VI_DU = {
   so_bb: '01/BB-VPHC', ngay_bb: '2026-11-20', nguoi_lap_bb: 'Nguyen Van Thu - Chuyen vien (gia)', ten_vi_pham: 'Nguyen Van Gia (vi du)',
-  hanh_vi: 'Hanh vi vi du (gia)', so_qd: '999/QĐ-XPHC', ngay_qd: '2026-11-22', nguoi_ra_qd: 'Le Van Ky - Pho Giam doc (gia)', can_cu: 'Dieu 999 Nghi dinh gia',
+  hanh_vi: 'Hanh vi vi du (gia)', so_qd: '999/QĐ-XPHC', ngay_qd: '2026-11-22', nguoi_ra_qd: 'Le Van Ky - Pho Giam doc (gia)', don_vi_ra_qd: 'DAD', can_cu: 'Dieu 999 Nghi dinh gia',
   so_tien: 1000000, quoc_tich: 'Viet Nam', hinh_thuc: 'Phạt tiền', loai_doi_tuong: 'ca_nhan_tu_18', ket_qua_vu: 'da_ra_qd', thi_hanh: 'chua_xong', lan_nop: [],
 };
 const GHI_CHU_MAU = [
@@ -125,7 +126,7 @@ function banDoCot(hang) {
 }
 
 /** Hàng Excel → { duLieu, loiDoc[] }. */
-function hangThanhVu(r, vt) {
+function hangThanhVu(r, vt, donViNhap) {
   const lay = (ma) => (vt.has(ma) ? r[vt.get(ma)] : undefined);
   const d = {};
   const loi = [];
@@ -137,6 +138,10 @@ function hangThanhVu(r, vt) {
   if (sqd) d.so_qd = sqd;
   if (nqd === undefined) loi.push('Số; ngày quyết định: ngày sai dạng dd/mm/yyyy'); else if (nqd) d.ngay_qd = nqd;
   for (const k of ['nguoi_lap_bb', 'ten_vi_pham', 'hanh_vi', 'nguoi_ra_qd', 'can_cu', 'phat_bo_sung', 'khac_phuc', 'ghi_chu', 'quoc_tich', 'hinh_thuc']) { const v = chu(lay(k)); if (v) d[k] = v; }
+  // XP-R5-1: Đơn vị ban hành quyết định — ghi mã (DAD, CXR…); để trống thì hệ gợi ý từ chức vụ người ra quyết định
+  const dvq = chu(lay('don_vi_ra_qd'));
+  if (dvq) { const ma = dvq.toUpperCase(); if (MA_DON_VI_RA_QD.includes(ma)) d.don_vi_ra_qd = ma; else loi.push(`Đơn vị ban hành quyết định "${dvq}" không có trong danh sách (${MA_DON_VI_RA_QD.join(', ')})`); }
+  else { const g = goiYDonViRaQD(d.nguoi_ra_qd, donViNhap); if (g) d.don_vi_ra_qd = g; }
   const tien = lay('so_tien');
   if (tien !== undefined && tien !== null && tien !== '') {
     const n = typeof tien === 'number' ? tien : Number(String(tien).replace(/[.\s,đ]/gi, ''));
@@ -154,7 +159,7 @@ function hangThanhVu(r, vt) {
 }
 
 /** Đọc tệp → danh sách dòng { so (số dòng Excel), duLieu, loiDoc }. */
-export async function docFileHoSo(byte) {
+export async function docFileHoSo(byte, donViNhap) {
   const hang = await docXlsx(byte);
   const { vt, soTieuDe } = banDoCot(hang);
   if (!vt.has('so_ngay_bb') || !vt.has('ten_vi_pham')) throw new Error('Không nhận ra tiêu đề cột — hãy dùng đúng "File mẫu" (tải ở nút bên cạnh)');
@@ -164,7 +169,7 @@ export async function docFileHoSo(byte) {
     const dau = r[0];
     if (typeof dau === 'string' && dau.trim() && !/^\d+$/.test(dau.trim())) continue;   // dòng "Ví dụ", dòng ghi chú
     if (!r.some((x, j) => j > 0 && x !== null && x !== undefined && String(x).trim() !== '')) continue;   // dòng trống
-    ds.push({ so: i + 1, ...hangThanhVu(r, vt) });
+    ds.push({ so: i + 1, ...hangThanhVu(r, vt, donViNhap) });
   }
   return ds;
 }
@@ -203,7 +208,7 @@ export function moNhapFile(ctx) {
     dat2(khung, h('p', { class: 'dang-tai' }, 'Đang đọc tệp…'));
     try {
       if (tep.size > 10 * 1024 * 1024) throw new Error('Tệp lớn quá 10 MB');
-      const doc = await docFileHoSo(new Uint8Array(await tep.arrayBuffer()));
+      const doc = await docFileHoSo(new Uint8Array(await tep.arrayBuffer()), ctx.nguoi.don_vi);
       if (!doc.length) throw new Error('Không có dòng dữ liệu nào (dưới dòng tiêu đề)');
       if (doc.length > GIOI_HAN_DONG) throw new Error(`Tệp có ${doc.length} dòng — mỗi lần nhập tối đa ${GIOI_HAN_DONG} dòng, hãy tách tệp`);
       const kt = await ctx.api.rpc('kiem_nhap_nhieu', { p_dong: doc.map((x) => x.duLieu) });
