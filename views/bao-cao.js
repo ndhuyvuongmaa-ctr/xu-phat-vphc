@@ -236,6 +236,13 @@ export async function hien(ctx, main) {
     dat(khungKiem,
       hong.length ? h('div', { class: 'hop loi' }, 'Biểu 01 không khớp ràng buộc:', h('ul', {}, hong.map((x) => h('li', {}, `${x.ten}: ${x.ve_trai} ≠ ${x.ve_phai}`)))) : h('div', { class: 'hop ok' }, 'Ràng buộc (4), (10), (12), (16) của Biểu 01 đều khớp.'),
       b.canh_bao.length ? h('div', { class: 'hop cb' }, `Cần rà lại ${b.canh_bao.length} vụ (xem "Chi tiết số liệu kỳ").`) : null);
+    // XP-R5-3: cảnh báo vàng liệt kê đơn vị CHƯA GỬI phụ lục kỳ này (báo cáo vẫn lấy mọi dòng chưa huỷ)
+    try {
+      let td = await ctx.api.rpc('phu_luc_tien_do', { p_ky_tu: ky.tu, p_ky_den: ky.den });
+      if (typeof td === 'string') td = JSON.parse(td);
+      const chua = (Array.isArray(td) ? td : []).filter((x) => x.trang_thai !== 'da_gui').map((x) => x.don_vi);
+      if (chua.length) khungKiem.append(h('div', { class: 'hop cb' }, `Đơn vị chưa gửi phụ lục kỳ này: ${chua.join(', ')}. `, h('a', { href: '#/phu_luc' }, 'Xem theo dõi nộp')));
+    } catch (e) { /* chưa áp migration 012 thì bỏ qua cảnh báo */ }
     await veXem();
     dat(khungSoLieu, h('details', { class: 'the chi-tiet' },
       h('summary', {}, h('strong', {}, `Chi tiết số liệu kỳ — ${ky.nhan}`), h('span', { class: 'nhat' }, ` · ${b.so_vu_xet} vụ xét · ${pl3.tong_so_qd} quyết định · tổng tiền phạt ${tienVN(pl3.tong_tien)} đ`)),
@@ -293,7 +300,7 @@ export async function hien(ctx, main) {
     const theoLoai = Object.fromEntries(ds.map((r) => [r.loai, r]));
     xoa(khungNgoai).append(h('div', { class: 'the' },
       h('h3', {}, h('span', { class: 'so-muc' }, '04'), `Số liệu ngoài xử phạt — ${ky.nhan}`),
-      h('div', { class: 'hop ok' }, 'Phụ lục 1, Phụ lục 2 và đề cương tiếp công dân nay nhập dạng bảng ở màn ', h('a', { href: '#/phu_luc' }, 'Phụ lục báo cáo'), '. Dữ liệu ở bảng mới được ưu tiên; ô chữ dưới đây chỉ còn dùng khi bảng mới chưa có gì (dữ liệu cũ vẫn giữ).'),
+      h('div', { class: 'hop ok' }, 'Phụ lục 1, Phụ lục 2 và đề cương tiếp công dân do các đơn vị nhập dạng bảng, bạn tổng hợp ở màn ', h('a', { href: '#/phu_luc' }, 'Phụ lục tháng'), '. Dữ liệu ở bảng mới được ưu tiên; ô chữ dưới đây chỉ còn dùng khi bảng mới chưa có gì (dữ liệu cũ vẫn giữ).'),
       h('p', { class: 'nhat' }, 'Chỉ người duyệt và quản trị thấy. Không cần qua duyệt. Ô để trống sẽ ghi "Không" trong báo cáo gửi Cục.'),
       PHAN_NGOAI.map((p) => {
         const cu = theoLoai[p.loai];

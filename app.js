@@ -8,10 +8,10 @@ import { NHAN_VAI } from './truong.js';
 const MAN_HINH = {
   vu:         { nhan: 'Hồ sơ vi phạm',           nhom: 'nhap',    vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/vu.js') },
   de_nghi:    { nhan: 'Hồ sơ đã gửi',            nhom: 'nhap',    vai: ['nguoi_nhap'],                            tai: () => import('./views/de-nghi.js') },
+  phu_luc:    { nhan: 'Phụ lục tháng',            nhom: 'nhap',    vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/phu-luc.js') },   // XP-R5-3: đơn vị nhập, người duyệt tổng hợp
   duyet:      { nhan: 'Hồ sơ chờ duyệt',         nhom: 'nhap',    vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/duyet.js') },
   tong_quan:  { nhan: 'Tổng hợp số liệu',        nhom: 'tong',    vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/tong-quan.js') },
   bao_cao:    { nhan: 'Báo cáo theo mẫu',        nhom: 'bao_cao', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/bao-cao.js') },
-  phu_luc:    { nhan: 'Phụ lục báo cáo',          nhom: 'bao_cao', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/phu-luc.js') },
   bao_cao_yc: { nhan: 'Báo cáo theo yêu cầu',    nhom: 'bao_cao', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/bao-cao-yc.js') },
   khoa:       { nhan: 'Chốt số liệu kỳ',         nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/khoa.js') },
   nhat_ky:    { nhan: 'Nhật ký hệ thống',        nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/nhat-ky.js') },
@@ -143,7 +143,7 @@ async function dungManHinh() {
     const mod = await man.tai();
     const cung = manCuaNhom(man.nhom, vai);
     const tabCon = cung.length > 1
-      ? h('nav', { class: 'tab-con', 'aria-label': 'Mục con' }, cung.map((t) => h('a', { href: `#/${t}`, 'data-man': t, class: t === ten ? 'dang' : '' }, bieuTuong(t === 'vu' ? 'vu' : t === 'duyet' ? 'cho' : t === 'de_nghi' ? 'nhap' : t === 'danh_muc' ? 'qd' : t === 'bao_cao_yc' ? 'loc' : t === 'thanh_phan' ? 'khien' : t, 16), MAN_HINH[t].nhan)))
+      ? h('nav', { class: 'tab-con', 'aria-label': 'Mục con' }, cung.map((t) => h('a', { href: `#/${t}`, 'data-man': t, class: t === ten ? 'dang' : '' }, bieuTuong(t === 'vu' ? 'vu' : t === 'duyet' ? 'cho' : t === 'de_nghi' ? 'nhap' : t === 'danh_muc' ? 'qd' : t === 'bao_cao_yc' ? 'loc' : t === 'phu_luc' ? 'bao_cao' : t === 'thanh_phan' ? 'khien' : t, 16), MAN_HINH[t].nhan)))
       : null;
     const vung = h('div', { class: 'vung-man' });
     xoa(main);

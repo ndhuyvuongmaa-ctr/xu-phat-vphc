@@ -4,7 +4,7 @@
 // supabase-js KHÔNG nạp từ CDN: bản dựng (dev/dung-dist.mjs) chép đúng bản cố định trong package-lock vào vendor/supabase.js
 // và ghi mã băm SHA-384 vào cau-hinh.json (supabase_js_sha384) để trình duyệt kiểm khi nạp.
 
-const BANG_DOC = new Set(['kh_kiem_tra', 'cuoc_kiem_tra', 'phu_luc_ky', 'don_vi', 'tai_khoan', 'vu', 'lan_nop', 'ma_vu_cap', 'de_nghi', 'nhat_ky', 'moc_khoa', 'bao_cao_ngoai', 'danh_muc_hanh_vi', 'cau_hinh']);
+const BANG_DOC = new Set(['kh_kiem_tra', 'cuoc_kiem_tra', 'phu_luc_ky', 'phu_luc_gui', 'don_vi', 'tai_khoan', 'vu', 'lan_nop', 'ma_vu_cap', 'de_nghi', 'nhat_ky', 'moc_khoa', 'bao_cao_ngoai', 'danh_muc_hanh_vi', 'cau_hinh']);
 
 function napSupabaseJs(cfg) {
   if (window.supabase?.createClient) return Promise.resolve(window.supabase);

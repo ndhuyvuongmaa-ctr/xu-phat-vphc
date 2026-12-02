@@ -49,20 +49,8 @@ const chiSoCot = (ref) => { const m = /^([A-Z]+)/.exec(ref); let n = 0; for (con
 const giaiXml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&#x([0-9a-f]+);/gi, (_, d) => String.fromCodePoint(parseInt(d, 16))).replace(/&amp;/g, '&');
 const chuTrongThe = (x) => [...x.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => giaiXml(m[1])).join('');
 
-/** Đọc sheet đầu tiên thành mảng hàng (mỗi hàng là mảng giá trị chữ/số). */
-export async function docXlsx(byte) {
-  const JSZip = await taiJSZip();
-  const z = await JSZip.loadAsync(byte);
-  const wb = await z.file('xl/workbook.xml')?.async('string');
-  if (!wb) throw new Error('Không phải tệp Excel (.xlsx) hợp lệ');
-  const rels = await z.file('xl/_rels/workbook.xml.rels')?.async('string') || '';
-  const rid = (/<sheet\b[^>]*r:id="([^"]+)"/.exec(wb) || [])[1];
-  let dich = (new RegExp(`<Relationship\\b[^>]*Id="${rid}"[^>]*Target="([^"]+)"`).exec(rels) || new RegExp(`<Relationship\\b[^>]*Target="([^"]+)"[^>]*Id="${rid}"`).exec(rels) || [])[1] || 'worksheets/sheet1.xml';
-  dich = dich.replace(/^\/?xl\//, '').replace(/^\//, '');
-  const sheet = await z.file(`xl/${dich}`)?.async('string');
-  if (!sheet) throw new Error('Không đọc được trang tính đầu tiên');
-  const ss = await z.file('xl/sharedStrings.xml')?.async('string');
-  const chung = ss ? [...ss.matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => chuTrongThe(m[1])) : [];
+/** Một sheet XML + bảng chuỗi chung → mảng hàng (mỗi hàng là mảng giá trị chữ/số). */
+function hangTuSheet(sheet, chung) {
   const hang = [];
   for (const r of sheet.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
     const so = Number((/\br="(\d+)"/.exec(r[1]) || [])[1]) || hang.length + 1;
@@ -84,6 +72,40 @@ export async function docXlsx(byte) {
     hang[so - 1] = dong;
   }
   return Array.from(hang, (x) => x || []);
+}
+
+/** Mở .xlsx: trả { z, danhSach: [{ten, duong}], chung } (duong = đường dẫn trong gói). */
+async function moXlsx(byte) {
+  const JSZip = await taiJSZip();
+  const z = await JSZip.loadAsync(byte);
+  const wb = await z.file('xl/workbook.xml')?.async('string');
+  if (!wb) throw new Error('Không phải tệp Excel (.xlsx) hợp lệ');
+  const rels = await z.file('xl/_rels/workbook.xml.rels')?.async('string') || '';
+  const ss = await z.file('xl/sharedStrings.xml')?.async('string');
+  const chung = ss ? [...ss.matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => chuTrongThe(m[1])) : [];
+  const danhSach = [...wb.matchAll(/<sheet\b[^>]*>/g)].map((m, k) => {
+    const rid = (/r:id="([^"]+)"/.exec(m[0]) || [])[1];
+    const ten = giaiXml((/\bname="([^"]*)"/.exec(m[0]) || [])[1] || `Sheet${k + 1}`);
+    let dich = (new RegExp(`<Relationship\\b[^>]*Id="${rid}"[^>]*Target="([^"]+)"`).exec(rels) || new RegExp(`<Relationship\\b[^>]*Target="([^"]+)"[^>]*Id="${rid}"`).exec(rels) || [])[1] || `worksheets/sheet${k + 1}.xml`;
+    return { ten, duong: `xl/${dich.replace(/^\/?xl\//, '').replace(/^\//, '')}` };
+  });
+  return { z, danhSach, chung };
+}
+
+/** Đọc sheet đầu tiên thành mảng hàng. */
+export async function docXlsx(byte) {
+  const { z, danhSach, chung } = await moXlsx(byte);
+  const sheet = danhSach[0] && await z.file(danhSach[0].duong)?.async('string');
+  if (!sheet) throw new Error('Không đọc được trang tính đầu tiên');
+  return hangTuSheet(sheet, chung);
+}
+
+/** Đọc MỌI sheet: [{ten, hang}] (sheet lỗi/không có dữ liệu → hang rỗng). */
+export async function docXlsxCacSheet(byte) {
+  const { z, danhSach, chung } = await moXlsx(byte);
+  const kq = [];
+  for (const sh of danhSach) { const x = await z.file(sh.duong)?.async('string'); kq.push({ ten: sh.ten, hang: x ? hangTuSheet(x, chung) : [] }); }
+  return kq;
 }
 
 // ---------------- Chuyển hàng → dữ liệu vụ ----------------

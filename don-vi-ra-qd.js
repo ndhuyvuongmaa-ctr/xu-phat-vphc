@@ -40,6 +40,15 @@ export function canhBaoDonViRaQD(donViRaQD, donViNhap) {
   return null;
 }
 
+/** Thứ tự đơn vị khi tổng hợp phụ lục: không gắn đơn vị (-1) → phòng ở Đà Nẵng (DAD) → các đại diện theo danh mục (trùng thu_tu_don_vi trong migration 012). */
+export function thuTuDonVi(dv) {
+  if (!dv) return -1;
+  const p = MA_PHONG.indexOf(dv); if (p >= 0) return p + 1;
+  const d = MA_DAI_DIEN.indexOf(dv); return d >= 0 ? 10 + d + 1 : 99;
+}
+/** Mã dùng ghi chú trong báo cáo: phòng ở Đà Nẵng → DAD, đại diện → mã của mình. */
+export const maGhiChuDonVi = (dv) => (!dv ? '' : MA_PHONG.includes(dv) ? 'DAD' : dv);
+
 /**
  * Đơn vị ban hành dùng để XẾP DÒNG Biểu 01 / ghi chú Phụ lục 3: ô don_vi_ra_qd nếu có;
  * chưa có thì theo đơn vị nhập (phòng ở Đà Nẵng → DAD).

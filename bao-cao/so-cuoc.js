@@ -4,6 +4,8 @@
 // QUY_TAC.giao_nhau: tính mọi cuộc có khoảng [bắt đầu, kết thúc] giao với kỳ — chỉ dùng nếu người duyệt yêu cầu.
 export const QUY_TAC = { bat_dau: 'bat_dau', giao_nhau: 'giao_nhau' };
 
+import { thuTuDonVi } from '../don-vi-ra-qd.js';
+
 const ngay = (s) => String(s ?? '').slice(0, 10);
 
 /** Danh sách cuộc (chưa huỷ) thuộc kỳ, theo thứ tự thu_tu rồi ngày bắt đầu. */
@@ -15,7 +17,7 @@ export function cuocTrongKy(dsCuoc, ky, { quyTac = QUY_TAC.bat_dau } = {}) {
       if (quyTac === QUY_TAC.giao_nhau) { const kt = ngay(c.ngay_ket_thuc) || bd; return bd <= ky.den && kt >= ky.tu; }
       return bd >= ky.tu && bd <= ky.den;
     })
-    .sort((a, b) => (a.thu_tu ?? 0) - (b.thu_tu ?? 0) || ngay(a.ngay_bat_dau).localeCompare(ngay(b.ngay_bat_dau)));
+    .sort((a, b) => thuTuDonVi(a.don_vi) - thuTuDonVi(b.don_vi) || (a.thu_tu ?? 0) - (b.thu_tu ?? 0) || ngay(a.ngay_bat_dau).localeCompare(ngay(b.ngay_bat_dau)));   // XP-R5-3: DAD trước rồi các đại diện
 }
 
 /**
