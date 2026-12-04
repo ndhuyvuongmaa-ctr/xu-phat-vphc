@@ -232,7 +232,7 @@ export function moNhapPhuLuc(ctx, { nam, thang, laDuyet, donViChon, donVi, sauNh
       doc.deCuong ? h('details', { open: true }, h('summary', {}, h('strong', {}, `Đề cương tiếp công dân — ${kyHienTai().nhan}`)),
         h('p', {}, `1. Công tác tiếp công dân: ${doc.deCuong.tiep_cong_dan ?? '(giữ nguyên)'}`), h('p', {}, `2. Số đơn: ${doc.deCuong.so ?? '(giữ nguyên)'} — ${doc.deCuong.tiep_nhan_don ?? '(giữ nguyên)'}`),
         loiDC.length ? h('ul', { class: 'ds-loi' }, loiDC.map((l) => h('li', {}, l))) : null) : null,
-      (ketQua?.loi || []).some((l) => /đã khoá/.test(l.loi)) ? h('label', { class: 'o' }, h('input', { type: 'checkbox', checked: choPhepChot, onchange: (e) => { choPhepChot = e.target.checked; kiem(); } }), ' Kỳ đã khoá: xác nhận SỬA KỲ ĐÃ CHỐT (số đã báo cáo sẽ đổi, ghi vào nhật ký)') : null,
+      laDuyet && (ketQua?.loi || []).some((l) => /đã khoá/.test(l.loi)) ? h('label', { class: 'o' }, h('input', { type: 'checkbox', checked: choPhepChot, onchange: (e) => { choPhepChot = e.target.checked; kiem(); } }), ' Kỳ đã khoá: xác nhận SỬA KỲ ĐÃ CHỐT (số đã báo cáo sẽ đổi, ghi vào nhật ký)') : null,
       ketQua?.chung ? h('div', { class: 'hop loi' }, ketQua.chung) : null);
     nutNhap.disabled = !(ketQua?.ok && !loiDocN && tong > 0);
     nutNhap.textContent = ketQua?.ok ? `Nhập ${ketQua.ok.kh + ketQua.ok.cuoc + ketQua.ok.de_cuong} mục vào hệ` : 'Nhập vào hệ';

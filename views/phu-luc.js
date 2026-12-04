@@ -36,6 +36,7 @@ export async function hien(ctx, main) {
   /** Gọi hàm ghi; kỳ đã khoá thì hỏi xác nhận rồi gọi lại với cờ "sửa kỳ đã chốt". Trả true nếu ghi được. */
   const ghi = async (ten, args, coCoKhoa) => {
     try { await ctx.api.rpc(ten, args); return true; } catch (e) {
+      if (!laDuyet && /đã khoá/.test(e.message || '')) { ctx.thongBao('Kỳ này đã khoá — liên hệ chị Quỳnh (người duyệt) để được mở khoá hoặc sửa hộ.', 'loi'); return false; }
       if (coCoKhoa && /đã khoá/.test(e.message || '')) {
         if (await ctx.xacNhan('Sửa kỳ đã chốt?', 'Kỳ này đã khoá. Sửa lúc này sẽ đổi số liệu đã báo cáo; thao tác được ghi vào nhật ký. Vẫn sửa?', 'Vẫn sửa')) {
           try { await ctx.api.rpc(ten, { ...args, p_cho_ky_chot: true }); return true; } catch (e2) { ctx.thongBao(e2.message, 'loi'); return false; }

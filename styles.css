@@ -661,7 +661,12 @@ body.khoa-cuon { overflow: hidden; }
 @media (pointer: coarse) { .nut-tai-khoan { min-width: 44px; min-height: 44px; } }
 
 /* ===== XP-UI4 — Giao diện thứ 2 "Teal – Mint" (Stitch AeroPulse). Mặc định vẫn là "Giấy – tím" =====
-   Chỉ khai báo biến + vài luật riêng dưới html[data-giao-dien="teal-mint"] (app.js đặt luôn data-theme cùng giá trị).
+   Chỉ khai báo biến + vài luật riêng dưới tr.han-do td { background: rgba(200, 40, 40, 0.10); }
+tr.han-vang td { background: rgba(230, 170, 0, 0.14); }
+.nut-tro-giup { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--vien, #cbbfdc); font-weight: 700; text-decoration: none; color: inherit; }
+.huong-dan section { margin-bottom: 16px; }
+.huong-dan li { margin: 4px 0; line-height: 1.5; }
+html[data-giao-dien="teal-mint"] (app.js đặt luôn data-theme cùng giá trị).
    Tương phản: #2C98A0 trên trắng chỉ 3.44:1 nên CHỈ dùng cho viền/biểu tượng/khối lớn; nút chính + chữ nhỏ màu chủ đạo dùng #237A81 (5.03:1 trên trắng, 4.56:1 trên #DEF9FA).
    Font "Be Vietnam Pro" chỉ được dùng nếu máy đã cài (CSP cấm tải ngoài, không đóng gói tệp font); không có thì rơi về font hệ thống. */
 html[data-giao-dien="teal-mint"], html[data-theme="teal-mint"] {

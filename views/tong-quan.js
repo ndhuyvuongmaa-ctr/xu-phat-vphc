@@ -32,6 +32,12 @@ export async function hien(ctx, main) {
     ctx.api.lay('nhat_ky', { sapXep: 'id', giamDan: true, gioiHan: 6 }),
   ]);
   const dsVu = gopLanNop(dsVuTho, dsLanNop);
+  // XP-R6-B: thẻ "Sắp đến hạn" (đếm hạn quá + sắp đến; chưa cài loại hạn thì thẻ không hiện)
+  let soHan = null;
+  try {
+    const [loaiHan, ngayNghi] = await Promise.all([ctx.api.lay('loai_han'), ctx.api.lay('ngay_nghi')]);
+    if (loaiHan.some((l) => l.dang_dung)) { const { danhSachHan, homNayISO } = await import('../bao-cao/han.js'); const ds = danhSachHan(dsVuTho.filter((v) => v.trang_thai === 'hieu_luc'), loaiHan.filter((l) => l.dang_dung), ngayNghi.map((n) => String(n.ngay).slice(0, 10)), homNayISO()); soHan = { qua: ds.filter((x) => x.con < 0).length, sap: ds.filter((x) => x.con >= 0).length }; }
+  } catch (e) { soHan = null; }
   const tenDV = Object.fromEntries(ctx.donVi.map((d) => [d.ma, d.ten]));
 
   // ----- chọn kỳ: 12 tháng gần nhất, mặc định kỳ hiện tại -----
@@ -78,7 +84,8 @@ export async function hien(ctx, main) {
       theSo('vu', 'Tổng số vụ vi phạm', nay.soVu, 'vụ', `Kỳ ${ngayVN(nay.ky.tu)} – ${ngayVN(nay.ky.den)}`, ss(nay.soVu, truoc.soVu)),
       theThu,
       theSo('qd', 'Quyết định xử phạt', nay.soQD, 'quyết định', `Đã thi hành ${nay.b.gui_di.cot[17]} · chưa xong ${nay.b.gui_di.cot[18]}`, ss(nay.soQD, truoc.soQD)),
-      theCho);
+      theCho,
+      soHan ? h('a', { class: 'lien-the', href: '#/sap_han' }, theSo('cho', 'Sắp đến hạn', soHan.qua + soHan.sap, 'hạn', `${soHan.qua} quá hạn · ${soHan.sap} sắp đến`)) : null);
 
     // ---------- biểu đồ xu hướng 6 kỳ ----------
     const sauKy = [5, 4, 3, 2, 1, 0].map((k) => tinh(lui(x, k)));

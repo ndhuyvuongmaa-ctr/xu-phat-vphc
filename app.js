@@ -11,12 +11,16 @@ const MAN_HINH = {
   phu_luc:    { nhan: 'Phụ lục tháng',            nhom: 'nhap',    vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/phu-luc.js') },   // XP-R5-3: đơn vị nhập, người duyệt tổng hợp
   duyet:      { nhan: 'Hồ sơ chờ duyệt',         nhom: 'nhap',    vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/duyet.js') },
   tong_quan:  { nhan: 'Tổng hợp số liệu',        nhom: 'tong',    vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/tong-quan.js') },
+  sap_han:    { nhan: 'Sắp đến hạn',            nhom: 'tong',    vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/sap-han.js') },   // XP-R6-B
   bao_cao:    { nhan: 'Báo cáo theo mẫu',        nhom: 'bao_cao', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/bao-cao.js') },
   bao_cao_yc: { nhan: 'Báo cáo theo yêu cầu',    nhom: 'bao_cao', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/bao-cao-yc.js') },
   khoa:       { nhan: 'Chốt số liệu kỳ',         nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/khoa.js') },
   nhat_ky:    { nhan: 'Nhật ký hệ thống',        nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/nhat-ky.js') },
   danh_muc:   { nhan: 'Danh mục hành vi',        nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/danh-muc.js') },
   tai_khoan:  { nhan: 'Tài khoản & phân quyền',  nhom: 'cai_dat', vai: ['quan_tri'],                              tai: () => import('./views/tai-khoan.js') },
+  han_cau_hinh: { nhan: 'Nhắc hạn',               nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/han-cau-hinh.js') },   // XP-R6-B
+  tinh_trang: { nhan: 'Tình trạng hệ thống',     nhom: 'cai_dat', vai: ['quan_tri'],                              tai: () => import('./views/tinh-trang.js') },   // XP-R6-A
+  huong_dan:  { nhan: 'Hướng dẫn sử dụng',       nhom: 'tro_giup', vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/huong-dan.js') },   // XP-R6-A: không hiện ở thanh chính, mở bằng nút "?"
   thanh_phan: { nhan: 'Kho thành phần',           nhom: 'cai_dat', vai: ['quan_tri'],                              tai: () => import('./views/thanh-phan.js') },   // XP-UI6: chỉ quản trị
 };
 const NHOM = [
@@ -143,7 +147,7 @@ async function dungManHinh() {
     const mod = await man.tai();
     const cung = manCuaNhom(man.nhom, vai);
     const tabCon = cung.length > 1
-      ? h('nav', { class: 'tab-con', 'aria-label': 'Mục con' }, cung.map((t) => h('a', { href: `#/${t}`, 'data-man': t, class: t === ten ? 'dang' : '' }, bieuTuong(t === 'vu' ? 'vu' : t === 'duyet' ? 'cho' : t === 'de_nghi' ? 'nhap' : t === 'danh_muc' ? 'qd' : t === 'bao_cao_yc' ? 'loc' : t === 'phu_luc' ? 'bao_cao' : t === 'thanh_phan' ? 'khien' : t, 16), MAN_HINH[t].nhan)))
+      ? h('nav', { class: 'tab-con', 'aria-label': 'Mục con' }, cung.map((t) => h('a', { href: `#/${t}`, 'data-man': t, class: t === ten ? 'dang' : '' }, bieuTuong(t === 'vu' ? 'vu' : t === 'duyet' ? 'cho' : t === 'de_nghi' ? 'nhap' : t === 'danh_muc' ? 'qd' : t === 'bao_cao_yc' ? 'loc' : t === 'phu_luc' ? 'bao_cao' : t === 'tinh_trang' ? 'khien' : t === 'sap_han' ? 'cho' : t === 'han_cau_hinh' ? 'cho' : t === 'thanh_phan' ? 'khien' : t, 16), MAN_HINH[t].nhan)))
       : null;
     const vung = h('div', { class: 'vung-man' });
     xoa(main);
@@ -210,6 +214,7 @@ function dungKhung() {
       h('div', { class: 'nguoi' },
         chonNguoi ? ['Đăng nhập thử như:', chonNguoi] : null,
         h('span', { class: 'the-vai' }, NHAN_VAI[nguoi.vai] + (nguoi.don_vi ? ` · ${nguoi.don_vi}` : '')),
+        h('a', { href: '#/huong_dan', class: 'nut-tro-giup', 'aria-label': 'Hướng dẫn sử dụng', title: 'Hướng dẫn sử dụng' }, '?'),
         h('button', { type: 'button', class: 'nut-tai-khoan', 'aria-label': `Tài khoản ${nguoi.email} — cỡ chữ, giao diện, đăng xuất`, 'aria-haspopup': 'dialog', onclick: moMenuTaiKhoan },
           h('span', { class: 'avatar', 'aria-hidden': 'true' }, (nguoi.ten || nguoi.email || '?').trim().charAt(0).toUpperCase())))),
     api.che_do === 'gia_lap'

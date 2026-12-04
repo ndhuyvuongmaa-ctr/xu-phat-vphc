@@ -42,6 +42,13 @@ function oSua(k, gt) {
 
 export async function hien(ctx, main) {
   const [dsVuTho, dsDN, dsLanNop, dsKhoa] = await Promise.all([ctx.api.lay('vu', { sapXep: 'ngay_bb', giamDan: true }), ctx.api.lay('de_nghi'), ctx.api.lay('lan_nop'), ctx.api.lay('moc_khoa')]);
+  // XP-R6-B: huy hiệu "hạn gần nhất" cạnh mã vụ (hạn tính runtime; chưa cài loại hạn thì không có huy hiệu)
+  let hanCuaVu = {};
+  try {
+    const [loaiHan, ngayNghi] = await Promise.all([ctx.api.lay('loai_han'), ctx.api.lay('ngay_nghi')]);
+    const { danhSachHan, homNayISO } = await import('../bao-cao/han.js');
+    for (const x of danhSachHan(dsVuTho.filter((v) => v.trang_thai === 'hieu_luc'), loaiHan.filter((l) => l.dang_dung), ngayNghi.map((n) => String(n.ngay).slice(0, 10)), homNayISO())) if (!hanCuaVu[x.vu_id]) hanCuaVu[x.vu_id] = x;
+  } catch (e) { hanCuaVu = {}; }
   const chot = dsKhoa.filter((m) => m.dang_khoa).reduce((a, m) => (m.den_ngay > a ? m.den_ngay : a), '') || null;
   const biChot = (v) => !!(chot && v.ngay_qd && v.ngay_qd <= chot);
   const dsVu = gopLanNop(dsVuTho, dsLanNop);
@@ -159,7 +166,8 @@ export async function hien(ctx, main) {
       const dangSua = sua?.id === v.id;
       const td = cot.map((c) => {
         const coTheSua = dangSua && c.o && c.ma !== 'tt';
-        const noiDung = c.ma === 'tt' ? String(i + 1) : c.ma === 'trang_thai' ? nhanTT(v) : (c.hien(v) || (coTheSua ? h('span', { class: 'o-trong-sua' }, '(trống — bấm để nhập)') : null));   // ô trống vẫn hiện khi đang sửa (điện thoại ẩn ô trống)
+        const huyHieuHan = c.ma === 'ma_vu' && hanCuaVu[v.id] ? h('span', { class: `nhan ${hanCuaVu[v.id].con < 0 ? 'loi' : 'cho'}`, title: `${hanCuaVu[v.id].loai}: hạn ${ngayVN(hanCuaVu[v.id].han)}`, style: 'margin-left:6px' }, hanCuaVu[v.id].con < 0 ? `Quá ${-hanCuaVu[v.id].con} ngày` : hanCuaVu[v.id].con === 0 ? 'Hạn hôm nay' : `Còn ${hanCuaVu[v.id].con} ngày`) : null;
+        const noiDung = c.ma === 'ma_vu' && huyHieuHan ? h('span', {}, c.hien(v), huyHieuHan) : c.ma === 'tt' ? String(i + 1) : c.ma === 'trang_thai' ? nhanTT(v) : (c.hien(v) || (coTheSua ? h('span', { class: 'o-trong-sua' }, '(trống — bấm để nhập)') : null));   // ô trống vẫn hiện khi đang sửa (điện thoại ẩn ô trống)
         const o = h('td', {
           class: [c.ma === 'tt' ? 'dinh-1 so' : '', c.ma === 'don_vi_ra_qd' ? 'dinh-2' : '', c.ma === 'ma_vu' ? 'ma' : '', c.dai ? 'dai' : '', c.laSo ? 'so' : '', c.ma === 'trang_thai' ? 'tt' : '', coTheSua ? 'co-the-sua' : ''].join(' ').trim() || null,
           'data-nhan': c.ma === 'tt' ? '' : (c.nhom2 ? `${c.nhom2} — ${c.nhan}` : c.nhan),
