@@ -31,10 +31,27 @@ export const HUONG_DAN = {
   },
 };
 
+// UI-R6-5: thay ảnh chụp bằng nút mở đúng màn thật (không lỗi thời khi giao diện đổi, không chứa dữ liệu thật)
+const MAN_CUA_MUC = {
+  'Thêm một vụ việc': [['vu', 'Hồ sơ vi phạm']],
+  'Nhập nhiều vụ từ file Excel': [['vu', 'Hồ sơ vi phạm']],
+  'Phụ lục tháng': [['phu_luc', 'Phụ lục tháng']],
+  'Sắp đến hạn': [['sap_han', 'Sắp đến hạn']],
+  'Duyệt hồ sơ': [['duyet', 'Hồ sơ chờ duyệt']],
+  'Chốt kỳ': [['khoa', 'Chốt số liệu kỳ']],
+  'Báo cáo': [['bao_cao', 'Báo cáo theo mẫu'], ['phu_luc', 'Phụ lục tháng']],
+  'Nhắc hạn': [['han_cau_hinh', 'Cài đặt nhắc hạn'], ['sap_han', 'Sắp đến hạn']],
+  'Tài khoản': [['tai_khoan', 'Tài khoản & phân quyền']],
+  'Sao lưu và tình trạng hệ thống': [['tinh_trang', 'Tình trạng hệ thống']],
+  'Khi có sự cố': [['tinh_trang', 'Tình trạng hệ thống']],
+};
+
 export async function hien(ctx, main) {
   const vai = ctx.nguoi.vai;
   const goi = HUONG_DAN[vai] || HUONG_DAN.nguoi_nhap;
   main.append(h('div', { class: 'the huong-dan' },
     dauTrang('Trợ giúp', 'Hướng dẫn sử dụng', goi.ten),
-    goi.muc.map(([tieuDe, dong]) => h('section', {}, h('h3', {}, tieuDe), h('ul', {}, dong.map((d) => h('li', {}, d)))))));
+    h('p', { class: 'nhat' }, 'Mỗi mục có nút "Mở màn này" để đi thẳng tới đúng màn hình đang nói — xem màn thật thay cho ảnh chụp.'),
+    goi.muc.map(([tieuDe, dong]) => h('section', {}, h('h3', {}, tieuDe), h('ul', {}, dong.map((d) => h('li', {}, d))),
+      (MAN_CUA_MUC[tieuDe] || []).map(([man, nhan]) => h('a', { class: 'nut', href: `#/${man}`, style: 'margin:4px 8px 0 0' }, `Mở màn này: ${nhan}`))))));
 }

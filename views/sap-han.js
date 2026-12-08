@@ -19,8 +19,8 @@ export async function hien(ctx, main) {
       : h('div', { class: 'cuon' }, h('table', {},
         h('thead', {}, h('tr', {}, ['Mã vụ', 'Đơn vị', 'Loại hạn', 'Ngày hạn', 'Tình trạng'].map((t) => h('th', {}, t)))),
         h('tbody', {}, loc.map((x) => h('tr', { class: x.trang_thai === 'qua_han' ? 'han-do' : 'han-vang' },
-          h('td', { class: 'ma' }, h('a', { href: '#/vu', title: 'Mở sổ vụ việc để tìm vụ này' }, x.ma_vu)), h('td', { class: 'ma' }, x.don_vi), h('td', {}, x.loai), h('td', {}, ngayVN(x.han)),
-          h('td', {}, h('span', { class: `nhan ${x.trang_thai === 'qua_han' ? 'loi' : 'cho'}` }, chuCon(x)))))))));
+          h('td', { class: 'ma' }, h('a', { href: `#/vu?ma=${encodeURIComponent(x.ma_vu)}`, class: 'ma-han', title: 'Mở vụ này trong sổ' }, x.ma_vu)), h('td', { class: 'ma' }, x.don_vi), h('td', {}, x.loai), h('td', {}, ngayVN(x.han)),
+          h('td', {}, h('span', { class: `nhan ${x.trang_thai === 'qua_han' ? 'xau' : 'cho'}` }, chuCon(x)))))))));
   };
   [dvO, loaiO].forEach((o) => o?.addEventListener('change', ve));
   main.append(h('div', { class: 'the' },

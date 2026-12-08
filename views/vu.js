@@ -59,6 +59,9 @@ export async function hien(ctx, main) {
   let an = layAn();
 
   const timO = h('input', { type: 'search', placeholder: 'Tìm theo mã vụ, tên, số biên bản, số QĐ…', 'aria-label': 'Tìm vụ', class: 'o-tim' });
+  // UI-R6-3: mở từ "Sắp đến hạn" (#/vu?ma=…) → điền sẵn ô tìm, tô và cuộn tới đúng vụ đó
+  const maMo = (() => { try { return decodeURIComponent((location.hash.match(/[?&]ma=([^&]+)/) || [])[1] || ''); } catch { return ''; } })();
+  if (maMo) timO.value = maMo;
   const dvO = h('select', { 'aria-label': 'Lọc theo đơn vị' }, h('option', { value: '' }, 'Tất cả đơn vị'), ctx.donVi.map((d) => h('option', { value: d.ma }, d.ma)));
   const ttO = h('select', { 'aria-label': 'Lọc theo trạng thái' },
     h('option', { value: 'hieu_luc' }, 'Đang hiệu lực'), h('option', { value: 'da_huy' }, 'Đã huỷ (kể cả bản cũ)'), h('option', { value: '' }, 'Tất cả'));
@@ -166,7 +169,7 @@ export async function hien(ctx, main) {
       const dangSua = sua?.id === v.id;
       const td = cot.map((c) => {
         const coTheSua = dangSua && c.o && c.ma !== 'tt';
-        const huyHieuHan = c.ma === 'ma_vu' && hanCuaVu[v.id] ? h('span', { class: `nhan ${hanCuaVu[v.id].con < 0 ? 'loi' : 'cho'}`, title: `${hanCuaVu[v.id].loai}: hạn ${ngayVN(hanCuaVu[v.id].han)}`, style: 'margin-left:6px' }, hanCuaVu[v.id].con < 0 ? `Quá ${-hanCuaVu[v.id].con} ngày` : hanCuaVu[v.id].con === 0 ? 'Hạn hôm nay' : `Còn ${hanCuaVu[v.id].con} ngày`) : null;
+        const huyHieuHan = c.ma === 'ma_vu' && hanCuaVu[v.id] ? h('span', { class: `nhan ${hanCuaVu[v.id].con < 0 ? 'xau' : 'cho'}`, title: `${hanCuaVu[v.id].loai}: hạn ${ngayVN(hanCuaVu[v.id].han)}`, style: 'margin-left:6px' }, hanCuaVu[v.id].con < 0 ? `Quá ${-hanCuaVu[v.id].con} ngày` : hanCuaVu[v.id].con === 0 ? 'Hạn hôm nay' : `Còn ${hanCuaVu[v.id].con} ngày`) : null;
         const noiDung = c.ma === 'ma_vu' && huyHieuHan ? h('span', {}, c.hien(v), huyHieuHan) : c.ma === 'tt' ? String(i + 1) : c.ma === 'trang_thai' ? nhanTT(v) : (c.hien(v) || (coTheSua ? h('span', { class: 'o-trong-sua' }, '(trống — bấm để nhập)') : null));   // ô trống vẫn hiện khi đang sửa (điện thoại ẩn ô trống)
         const o = h('td', {
           class: [c.ma === 'tt' ? 'dinh-1 so' : '', c.ma === 'don_vi_ra_qd' ? 'dinh-2' : '', c.ma === 'ma_vu' ? 'ma' : '', c.dai ? 'dai' : '', c.laSo ? 'so' : '', c.ma === 'trang_thai' ? 'tt' : '', coTheSua ? 'co-the-sua' : ''].join(' ').trim() || null,
@@ -192,7 +195,7 @@ export async function hien(ctx, main) {
             h('button', { class: 'nho nguy', disabled: dangCho.has(v.id) || biChot(v), title: biChot(v) ? 'Vụ thuộc kỳ đã chốt, không huỷ được' : '', onclick: () => moFormHuy(ctx, v) }, 'Huỷ'),
           ] : null,
         ]);
-      return h('tr', { class: dangSua ? 'dang-sua' : (v.trang_thai === 'da_huy' ? 'mo' : null) }, td, thaoTac);
+      return h('tr', { class: [dangSua ? 'dang-sua' : (v.trang_thai === 'da_huy' ? 'mo' : ''), maMo && v.ma_vu === maMo ? 'dang-chon' : ''].join(' ').trim() || null }, td, thaoTac);
     });
     xoa(bang).append(
       sua ? h('div', { class: 'hop cb thanh-sua' }, `Đang sửa ${theoId[sua.id]?.ma_vu}: bấm vào ô cần sửa (ô có viền chấm), xong bấm "Lưu". Esc hoặc "Huỷ" để bỏ thay đổi.`,
@@ -216,4 +219,5 @@ export async function hien(ctx, main) {
     bang,
     laNguoiNhap ? h('p', { class: 'nhat' }, 'Hồ sơ gửi đi sẽ ở trạng thái "Đã gửi" cho tới khi pháp chế nhận vào sổ.') : null));
   ve();
+  if (maMo) requestAnimationFrame(() => main.querySelector('tr.dang-chon')?.scrollIntoView({ block: 'center' }));
 }

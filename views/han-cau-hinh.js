@@ -10,15 +10,27 @@ const COT_XONG = [['so_qd', 'Đã có số quyết định'], ['ngay_giao_qd', '
 export async function hien(ctx, main) {
   const laQT = ctx.nguoi.vai === 'quan_tri';
   const [dsLoai, dsNghi, dsMail] = await Promise.all([ctx.api.lay('loai_han'), ctx.api.lay('ngay_nghi'), laQT || ctx.nguoi.vai === 'nguoi_duyet' ? ctx.api.lay('nhac_mail_don_vi') : []]);
-  const ghi = async (ten, args, thanhCong) => { try { await ctx.api.rpc(ten, args); if (thanhCong) ctx.thongBao(thanhCong); ctx.lamMoi(); } catch (e) { ctx.thongBao(e.message || String(e), 'loi'); } };
+  // UI-R6-1: lỗi ràng buộc của CSDL (tiếng Anh) → câu tiếng Việt; kiểm trước ở trình duyệt
+  const DICH_LOI = [[/so_ngay_check/, 'Số ngày phải từ 0 đến 3650.'], [/nhac_truoc_check/, 'Nhắc trước phải từ 0 đến 365 ngày.'], [/ten_check/, 'Tên không được để trống, tối đa 200 ký tự.'], [/violates check constraint/, 'Giá trị nhập không hợp lệ, vui lòng kiểm tra lại.']];
+  const dichLoi = (m) => (DICH_LOI.find(([re]) => re.test(m)) || [null, m])[1];
+  const ghi = async (ten, args, thanhCong) => { try { await ctx.api.rpc(ten, args); if (thanhCong) ctx.thongBao(thanhCong); ctx.lamMoi(); } catch (e) { ctx.thongBao(dichLoi(e.message || String(e)), 'loi'); } };
+  const kiemSo = (e) => {
+    const loi = [];
+    const sn = e.so_ngay.value.trim(), nt = e.nhac_truoc.value.trim();
+    if (sn !== '' && !(/^\d+$/.test(sn) && Number(sn) <= 3650)) loi.push('Số ngày phải là số nguyên từ 0 đến 3650.');
+    if (nt !== '' && !(/^\d+$/.test(nt) && Number(nt) <= 365)) loi.push('Nhắc trước phải là số nguyên từ 0 đến 365 ngày.');
+    if (!e.ten.value.trim()) loi.push('Chưa nhập tên loại hạn.');
+    if (loi.length) { ctx.thongBao(loi.join(' '), 'loi'); return false; }
+    return true;
+  };
 
   const theLoai = (l) => {
     const e = {
       ten: h('input', { type: 'text', value: l.ten ?? '', 'aria-label': 'Tên loại hạn' }),
       tu_ngay: h('select', { 'aria-label': 'Tính từ ngày' }, COT_NGAY.map(([m, t]) => h('option', { value: m, selected: m === (l.tu_ngay || 'ngay_qd') }, t))),
-      so_ngay: h('input', { type: 'number', min: 0, value: l.so_ngay ?? '', placeholder: 'chưa nhập', style: 'width:8em', 'aria-label': 'Số ngày' }),
+      so_ngay: h('input', { type: 'number', min: 0, max: 3650, step: 1, value: l.so_ngay ?? '', placeholder: 'chưa nhập', style: 'width:8em', 'aria-label': 'Số ngày' }),
       kieu: h('select', { 'aria-label': 'Kiểu ngày' }, [['lich', 'Ngày lịch'], ['lam_viec', 'Ngày làm việc']].map(([m, t]) => h('option', { value: m, selected: m === (l.kieu || 'lich') }, t))),
-      nhac_truoc: h('input', { type: 'number', min: 0, value: l.nhac_truoc ?? 0, style: 'width:6em', 'aria-label': 'Nhắc trước (ngày)' }),
+      nhac_truoc: h('input', { type: 'number', min: 0, max: 365, step: 1, value: l.nhac_truoc ?? 0, style: 'width:6em', 'aria-label': 'Nhắc trước (ngày)' }),
       dang_dung: h('input', { type: 'checkbox', checked: !!l.dang_dung, 'aria-label': 'Đang dùng' }),
       co_tien: h('input', { type: 'checkbox', checked: !!l.ap_dung?.chi_co_tien }), da_qd: h('input', { type: 'checkbox', checked: !!l.ap_dung?.chi_da_ra_qd }),
     };
@@ -27,7 +39,7 @@ export async function hien(ctx, main) {
       h('div', { class: 'hang' }, h('label', { class: 'o' }, 'Tên loại hạn', e.ten), h('label', { class: 'o' }, 'Tính từ ngày', e.tu_ngay), h('label', { class: 'o' }, 'Số ngày', e.so_ngay), h('label', { class: 'o' }, 'Kiểu ngày', e.kieu), h('label', { class: 'o' }, 'Nhắc trước (ngày)', e.nhac_truoc)),
       h('div', { class: 'hang' }, h('strong', {}, 'Xong khi có: '), xong.map(([, t, c]) => h('label', {}, c, ` ${t}  `))),
       h('div', { class: 'hang' }, h('strong', {}, 'Chỉ áp dụng khi: '), h('label', {}, e.co_tien, ' vụ có tiền phạt  '), h('label', {}, e.da_qd, ' vụ đã ra quyết định  '), h('label', {}, e.dang_dung, ' ĐANG DÙNG (cần có số ngày)')),
-      h('div', { class: 'hang' }, h('button', { class: 'chinh', onclick: () => ghi('luu_loai_han', { p_id: l.id || null, p_du_lieu: {
+      h('div', { class: 'hang' }, h('button', { class: 'chinh', onclick: () => kiemSo(e) && ghi('luu_loai_han', { p_id: l.id || null, p_du_lieu: {
         ten: e.ten.value, tu_ngay: e.tu_ngay.value, so_ngay: e.so_ngay.value === '' ? null : Number(e.so_ngay.value), kieu: e.kieu.value, nhac_truoc: Number(e.nhac_truoc.value) || 0,
         xong_khi: xong.filter(([, , c]) => c.checked).map(([m]) => m), ap_dung: { ...(e.co_tien.checked ? { chi_co_tien: true } : {}), ...(e.da_qd.checked ? { chi_da_ra_qd: true } : {}) }, dang_dung: e.dang_dung.checked } }, 'Đã lưu loại hạn.') }, l.id ? 'Lưu' : 'Thêm loại hạn'),
         l.id ? h('button', { class: 'nguy', onclick: async () => { if (await ctx.xacNhan('Xoá loại hạn?', `Xoá "${l.ten}"? Hệ sẽ thôi nhắc hạn này.`, 'Xoá')) ghi('xoa_loai_han', { p_id: l.id }, 'Đã xoá.'); } }, 'Xoá') : null));
