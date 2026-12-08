@@ -42,6 +42,14 @@ export function kyThang(nam, thang, { ngayDauKy = 10 } = {}) {
   return taoKy(tuUTC(tu), tuUTC(den), `Tháng ${thang}/${nam}`);
 }
 
+/** Khoảng CÙNG ĐỘ DÀI ngay trước khoảng ky (XP-TH1: "so với kỳ trước" của khoảng tự chọn). */
+export function kyLienTruoc(ky) {
+  const so = (s) => Date.parse(`${s}T00:00:00Z`) / 86400000;
+  const ngay = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
+  const dai = so(ky.den) - so(ky.tu) + 1;
+  return taoKy(ngay(so(ky.tu) - dai), ngay(so(ky.tu) - 1));
+}
+
 /** Quý q (1–4) của năm n: từ đầu kỳ của tháng đầu quý đến cuối kỳ của tháng cuối quý. */
 export function kyQuy(nam, quy, opt = {}) {
   const dau = kyThang(nam, quy * 3 - 2, opt);

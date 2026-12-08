@@ -3,6 +3,7 @@
 // THEO DÕI KẾT QUẢ THỰC HIỆN · GHI CHÚ), rồi các cột của hệ ở cuối. Dùng chung cho bảng Sổ trên web, xuất Excel "Sổ"
 // và file mẫu nhập của đơn vị (R2-2). Mỗi cột: ma, nhom (tầng 1), nhom2 (tầng 2, chỉ "Hình thức xử phạt"), nhan,
 // o (các ô của vụ cột này sửa được), hien(v) chữ hiển thị, so(v) giá trị số cho Excel (nếu có).
+import { tenLinhVuc } from './linh-vuc.js';
 import { tienVN, ngayVN } from './dom.js';
 import { LOAI_DOI_TUONG, KET_QUA_VU, THI_HANH } from './truong.js';
 
@@ -32,6 +33,7 @@ export const COT = [
   { ma: 'nguoi_lap_bb', nhom: NHOM_BB, nhan: 'Họ tên, chức vụ người lập biên bản', o: ['nguoi_lap_bb'], hien: (v) => v.nguoi_lap_bb },
   { ma: 'ten_vi_pham', nhom: NHOM_BB, nhan: 'Tên tổ chức, cá nhân vi phạm', o: ['ten_vi_pham'], hien: (v) => v.ten_vi_pham },
   { ma: 'hanh_vi', nhom: NHOM_BB, nhan: 'Hành vi vi phạm', o: ['hanh_vi'], hien: (v) => v.hanh_vi, dai: true },
+  { ma: 'linh_vuc', nhom: NHOM_BB, nhan: 'Lĩnh vực', o: ['linh_vuc'], hien: (v) => tenLinhVuc(v.linh_vuc) },
   { ma: 'so_ngay_qd', nhom: NHOM_QD, nhan: 'Số; ngày ban hành quyết định', o: ['so_qd', 'ngay_qd'], hien: (v) => soNgay(v.so_qd, v.ngay_qd) },
   { ma: 'nguoi_ra_qd', nhom: NHOM_QD, nhan: 'Họ tên chức vụ người ra quyết định', o: ['nguoi_ra_qd'], hien: (v) => v.nguoi_ra_qd },
   { ma: 'can_cu', nhom: NHOM_QD, nhan: 'Văn bản QPPL áp dụng để xử phạt', o: ['can_cu'], hien: (v) => v.can_cu, dai: true },

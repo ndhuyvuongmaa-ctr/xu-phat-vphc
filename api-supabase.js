@@ -4,7 +4,9 @@
 // supabase-js KHÔNG nạp từ CDN: bản dựng (dev/dung-dist.mjs) chép đúng bản cố định trong package-lock vào vendor/supabase.js
 // và ghi mã băm SHA-384 vào cau-hinh.json (supabase_js_sha384) để trình duyệt kiểm khi nạp.
 
-const BANG_DOC = new Set(['kh_kiem_tra', 'cuoc_kiem_tra', 'phu_luc_ky', 'phu_luc_gui', 'sao_luu_nhat_ky', 'bao_mat_ghi_chu', 'loai_han', 'ngay_nghi', 'nhac_mail_don_vi', 'don_vi', 'tai_khoan', 'vu', 'lan_nop', 'ma_vu_cap', 'de_nghi', 'nhat_ky', 'moc_khoa', 'bao_cao_ngoai', 'danh_muc_hanh_vi', 'cau_hinh']);
+import { mayChuSong, laLoiMatNoi, loiMayTat } from './may-chu-tat.js';
+
+const BANG_DOC = new Set(['kh_kiem_tra', 'cuoc_kiem_tra', 'phu_luc_ky', 'phu_luc_gui', 'sao_luu_nhat_ky', 'bao_mat_ghi_chu', 'linh_vuc', 'loai_han', 'ngay_nghi', 'nhac_mail_don_vi', 'don_vi', 'tai_khoan', 'vu', 'lan_nop', 'ma_vu_cap', 'de_nghi', 'nhat_ky', 'moc_khoa', 'bao_cao_ngoai', 'danh_muc_hanh_vi', 'cau_hinh']);
 
 function napSupabaseJs(cfg) {
   if (window.supabase?.createClient) return Promise.resolve(window.supabase);
@@ -20,9 +22,11 @@ function napSupabaseJs(cfg) {
 
 export async function taoApiSupabase(cfg) {
   if (!cfg.supabase_url || !cfg.supabase_khoa_cong_khai) throw new Error('Thiếu supabase_url hoặc supabase_khoa_cong_khai trong cau-hinh.json');
+  // XP-L1a: máy chủ tự host không chạy 24/7 → kiểm trước, tắt thì báo rõ (không đợi lỗi kỹ thuật)
+  if (!(await mayChuSong(cfg.supabase_url, cfg.supabase_khoa_cong_khai))) throw loiMayTat();
   const { createClient } = await napSupabaseJs(cfg);
   const sb = createClient(cfg.supabase_url, cfg.supabase_khoa_cong_khai, { auth: { detectSessionInUrl: true, persistSession: true } });
-  const loi = (e) => { if (e) throw new Error(e.message || String(e)); };
+  const loi = (e) => { if (e) { if (laLoiMatNoi(e)) throw loiMayTat(); throw new Error(e.message || String(e)); } };
 
   return {
     che_do: 'supabase',
@@ -37,7 +41,8 @@ export async function taoApiSupabase(cfg) {
     emailHienTai: () => null,
 
     async nguoiDung() {
-      const { data } = await sb.auth.getUser();
+      const { data, error } = await sb.auth.getUser();
+      if (error && laLoiMatNoi(error)) throw loiMayTat();   // đừng báo nhầm "chưa đăng nhập" khi máy tắt
       const email = data?.user?.email?.toLowerCase();
       if (!email) return null;
       const r = await sb.from('tai_khoan').select('*').eq('email', email).maybeSingle();

@@ -1,6 +1,7 @@
 // XP-R2-2 — Đơn vị: tải file mẫu Excel / nhập nhiều vụ từ file / xuất hồ sơ của đơn vị ra Excel (cùng mẫu).
 // Tệp đọc NGAY TRONG TRÌNH DUYỆT bằng JSZip (không gửi tệp đi đâu); chỉ dữ liệu từng dòng được gửi lên để kiểm
 // (hàm kiem_nhap_nhieu — chính kiem_loi lúc gửi) và để gửi hồ sơ (gui_de_nghi, mỗi dòng = 1 hồ sơ chờ pháp chế duyệt).
+import { layLinhVuc, timLinhVuc } from './linh-vuc.js';
 import { h, xoa, ngayVN } from './dom.js';
 import { taiJSZip, taiXuong, MIME_XLSX } from './xuat/goi.js';
 import { sheetNhieuTang, dongGoiXlsx, giaTriO, COT_SO_EXCEL } from './xuat/xlsx.js';
@@ -29,8 +30,10 @@ const GHI_CHU_MAU = [
 
 /** Tải file mẫu: tiêu đề như Sổ + 1 dòng ví dụ GIẢ + ghi chú định dạng. */
 export async function taoFileMau() {
-  const dong = [COT_MAU.map((c, i) => (c.ma === 'tt' ? 'Ví dụ' : giaTriO(c, VI_DU, i)))];
-  return dongGoiXlsx([{ ten: 'Ho so vu viec', xml: sheetNhieuTang(COT_MAU, dong, { ghiChu: GHI_CHU_MAU }) }]);
+  const viDu = { ...VI_DU, linh_vuc: layLinhVuc().find((l) => l.dang_dung)?.id ?? null };
+  const dong = [COT_MAU.map((c, i) => (c.ma === 'tt' ? 'Ví dụ' : giaTriO(c, viDu, i)))];
+  const ghiChuLV = layLinhVuc().some((l) => l.dang_dung) ? [`Cột "Lĩnh vực" (bắt buộc): ghi đúng một trong các tên sau — ${layLinhVuc().filter((l) => l.dang_dung).map((l) => l.ten).join('; ')}.`] : [];
+  return dongGoiXlsx([{ ten: 'Ho so vu viec', xml: sheetNhieuTang(COT_MAU, dong, { ghiChu: [...GHI_CHU_MAU, ...ghiChuLV] }) }]);
 }
 export async function taiMau() {
   taiXuong('Mau-nhap-ho-so-vu-viec.xlsx', await taoFileMau(), MIME_XLSX);
@@ -160,6 +163,9 @@ function hangThanhVu(r, vt, donViNhap) {
   if (sqd) d.so_qd = sqd;
   if (nqd === undefined) loi.push('Số; ngày quyết định: ngày sai dạng dd/mm/yyyy'); else if (nqd) d.ngay_qd = nqd;
   for (const k of ['nguoi_lap_bb', 'ten_vi_pham', 'hanh_vi', 'nguoi_ra_qd', 'can_cu', 'phat_bo_sung', 'khac_phuc', 'ghi_chu', 'quoc_tich', 'hinh_thuc']) { const v = chu(lay(k)); if (v) d[k] = v; }
+  // XP-LV3: Lĩnh vực — ghi đúng TÊN trong danh mục đang dùng; không khớp thì báo lỗi dòng (để trống: máy chủ báo "Chưa chọn lĩnh vực")
+  const lv = chu(lay('linh_vuc'));
+  if (lv) { const ma = timLinhVuc(lv); if (ma) d.linh_vuc = ma; else loi.push(`Lĩnh vực "${lv}" không có trong danh mục (${layLinhVuc().filter((l) => l.dang_dung).map((l) => l.ten).join('; ')})`); }
   // XP-R5-1: Đơn vị ban hành quyết định — ghi mã (DAD, CXR…); để trống thì hệ gợi ý từ chức vụ người ra quyết định
   const dvq = chu(lay('don_vi_ra_qd'));
   if (dvq) { const ma = dvq.toUpperCase(); if (MA_DON_VI_RA_QD.includes(ma)) d.don_vi_ra_qd = ma; else loi.push(`Đơn vị ban hành quyết định "${dvq}" không có trong danh sách (${MA_DON_VI_RA_QD.join(', ')})`); }

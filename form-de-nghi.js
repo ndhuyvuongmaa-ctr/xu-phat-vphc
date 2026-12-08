@@ -1,4 +1,5 @@
 // Form đề nghị thêm / sửa / huỷ vụ (người nhập của đơn vị) + hộp lịch sử vụ.
+import { luaChonLinhVuc, coLinhVucDangDung, GOI_Y_TRONG } from './linh-vuc.js';
 import { h, xoa, tienVN } from './dom.js';
 import { TRUONG, LOAI_LAN_NOP } from './truong.js';
 import { bangNhatKy } from './lich-su.js';
@@ -16,7 +17,7 @@ const chuoiHoacNull = (s) => { const t = String(s ?? '').trim(); return t === ''
 export function chuan(k, v, kieu) {
   if (kieu === 'so') return Number(v) || 0;
   if (kieu === 'bool') return !!v;
-  if (kieu === 'cot_khac') return v === undefined || v === null || v === '' ? null : Number(v);
+  if (kieu === 'cot_khac' || kieu === 'linh_vuc') return v === undefined || v === null || v === '' ? null : Number(v);
   return v === undefined || v === '' ? null : v;
 }
 
@@ -45,6 +46,14 @@ function dungO(t, giaTri, tuDong) {
     const canhBao = h('div', { class: 'hop cb', hidden: true, role: 'status' });
     const phanTu = h('label', { class: 'o', for: id }, h('span', {}, t.nhan), sel, goiY, canhBao);
     return { phanTu, sel, goiY, canhBao, lay: () => (sel.value === '' ? null : sel.value) };
+  }
+  if (t.kieu === 'linh_vuc') {
+    // XP-LV: chọn từ danh mục (không gõ tự do)
+    const sel = h('select', { id, 'aria-label': t.nhan }, h('option', { value: '' }, '— chọn lĩnh vực —'),
+      luaChonLinhVuc(giaTri[t.k]).map(([g, nhan]) => h('option', { value: g, selected: Number(giaTri[t.k]) === g }, nhan)));
+    const co = coLinhVucDangDung();
+    const phanTu = h('label', { class: 'o', for: id }, h('span', {}, t.nhan, co ? h('span', { class: 'nhat' }, ' (bắt buộc với vụ mới)') : null), sel, co ? null : h('span', { class: 'nhat' }, GOI_Y_TRONG));
+    return { phanTu, lay: () => (sel.value === '' ? null : Number(sel.value)) };
   }
   if (t.kieu === 'cot_khac') {
     // Chỉ hiện khi kết quả vụ = "khác"; bắt buộc chọn để biểu luôn cân

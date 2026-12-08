@@ -1,4 +1,6 @@
 // Khung ứng dụng: đăng nhập, thanh điều hướng theo vai, các tiện ích dùng chung (thông báo, hộp thoại).
+import { datLinhVuc } from './linh-vuc.js';
+import { manMayChuTat } from './may-chu-tat.js';
 import { h, xoa, dat, bieuTuong } from './dom.js';
 import { NHAN_VAI } from './truong.js';
 
@@ -19,6 +21,7 @@ const MAN_HINH = {
   danh_muc:   { nhan: 'Danh mục hành vi',        nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/danh-muc.js') },
   tai_khoan:  { nhan: 'Tài khoản & phân quyền',  nhom: 'cai_dat', vai: ['quan_tri'],                              tai: () => import('./views/tai-khoan.js') },
   han_cau_hinh: { nhan: 'Nhắc hạn',               nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/han-cau-hinh.js') },   // XP-R6-B
+  linh_vuc:   { nhan: 'Danh mục lĩnh vực',       nhom: 'cai_dat', vai: ['nguoi_duyet', 'quan_tri'],               tai: () => import('./views/linh-vuc.js') },   // XP-LV
   tinh_trang: { nhan: 'Tình trạng hệ thống',     nhom: 'cai_dat', vai: ['quan_tri'],                              tai: () => import('./views/tinh-trang.js') },   // XP-R6-A
   huong_dan:  { nhan: 'Hướng dẫn sử dụng',       nhom: 'tro_giup', vai: ['nguoi_nhap', 'nguoi_duyet', 'quan_tri'], tai: () => import('./views/huong-dan.js') },   // XP-R6-A: không hiện ở thanh chính, mở bằng nút "?"
   thanh_phan: { nhan: 'Kho thành phần',           nhom: 'cai_dat', vai: ['quan_tri'],                              tai: () => import('./views/thanh-phan.js') },   // XP-UI6: chỉ quản trị
@@ -144,10 +147,11 @@ async function dungManHinh() {
   xoa(main).append(h('p', { class: 'dang-tai' }, 'Đang tải…'));
   try {
     ctx.donVi = await ctx.api.lay('don_vi', { sapXep: 'ma' });
+    datLinhVuc(await ctx.api.lay('linh_vuc'));   // XP-LV: tên lĩnh vực dùng chung cho sổ, form, Excel, thống kê
     const mod = await man.tai();
     const cung = manCuaNhom(man.nhom, vai);
     const tabCon = cung.length > 1
-      ? h('nav', { class: 'tab-con', 'aria-label': 'Mục con' }, cung.map((t) => h('a', { href: `#/${t}`, 'data-man': t, class: t === ten ? 'dang' : '' }, bieuTuong(t === 'vu' ? 'vu' : t === 'duyet' ? 'cho' : t === 'de_nghi' ? 'nhap' : t === 'danh_muc' ? 'qd' : t === 'bao_cao_yc' ? 'loc' : t === 'phu_luc' ? 'bao_cao' : t === 'tinh_trang' ? 'khien' : t === 'sap_han' ? 'cho' : t === 'han_cau_hinh' ? 'cho' : t === 'thanh_phan' ? 'khien' : t, 16), MAN_HINH[t].nhan)))
+      ? h('nav', { class: 'tab-con', 'aria-label': 'Mục con' }, cung.map((t) => h('a', { href: `#/${t}`, 'data-man': t, class: t === ten ? 'dang' : '' }, bieuTuong(t === 'vu' ? 'vu' : t === 'duyet' ? 'cho' : t === 'de_nghi' ? 'nhap' : t === 'danh_muc' ? 'qd' : t === 'bao_cao_yc' ? 'loc' : t === 'phu_luc' ? 'bao_cao' : t === 'linh_vuc' ? 'qd' : t === 'tinh_trang' ? 'khien' : t === 'sap_han' ? 'cho' : t === 'han_cau_hinh' ? 'cho' : t === 'thanh_phan' ? 'khien' : t, 16), MAN_HINH[t].nhan)))
       : null;
     const vung = h('div', { class: 'vung-man' });
     xoa(main);
@@ -159,7 +163,8 @@ async function dungManHinh() {
     }
     await mod.hien(ctx, vung);
   } catch (e) {
-    xoa(main).append(h('div', { class: 'hop loi' }, `Lỗi: ${e.message}`));
+    if (e?.mayChuTat) xoa(main).append(manMayChuTat(h, () => dungManHinh()));   // XP-L1a
+    else xoa(main).append(h('div', { class: 'hop loi' }, `Lỗi: ${e.message}`));
     console.error(e);
   }
   capNhatTab();
@@ -290,6 +295,7 @@ async function khoiDong() {
     if (ctx.api.che_do === 'gia_lap' && !ctx.api.emailHienTai()) await ctx.api.dangNhap('quynh@thu.local');
     await vaoPhien();
   } catch (e) {
+    if (e?.mayChuTat) { dat(goc, manMayChuTat(h, () => location.reload())); return; }   // XP-L1a
     xoa(goc).append(h('div', { class: 'hop loi' }, `Không khởi động được: ${e.message}`));
     console.error(e);
   }

@@ -3,6 +3,7 @@
 // Hồ sơ SỬA: chỉ hiện các ô ĐỔI, mỗi ô 1 dòng "Nhãn: cũ (gạch) → mới (tô tím)"; ô không đổi gom lại, bấm mở được.
 // Cảnh báo ngay trên đầu thẻ; nút Duyệt / Cần bổ sung trên thẻ; vẫn tích chọn duyệt nhiều + thanh đáy.
 // Phím tắt: J/K chuyển thẻ, A duyệt thẻ đang chọn, R trả lại (cần bổ sung).
+import { tenLinhVuc } from '../linh-vuc.js';
 import { h, xoa, gioVN, ngayVN, tienVN, dauTrang } from '../dom.js';
 import { TRUONG, O_KHAC, NHAN, NHAN_LOAI_DN, hienGiaTri, LOAI_NHAN } from '../truong.js';
 
@@ -30,6 +31,7 @@ function theMoi(x) {
     ['Biên bản', gop(x.so_bb, x.ngay_bb && `ngày ${ngayVN(x.ngay_bb)}`, x.nguoi_lap_bb)],
     ['Đối tượng', gop(x.ten_vi_pham, loai, x.quoc_tich)],
     ['Hành vi', x.hanh_vi],
+    ['Lĩnh vực', tenLinhVuc(x.linh_vuc)],
     ['Quyết định', gop(x.so_qd, x.ngay_qd && `ngày ${ngayVN(x.ngay_qd)}`, x.nguoi_ra_qd, x.can_cu, x.hinh_thuc) || hienGiaTri('ket_qua_vu', x.ket_qua_vu)],
     ['Tiền & thi hành', gop(Number(x.so_tien) ? `${tienVN(x.so_tien)} đ` : '', x.phat_bo_sung && `Bổ sung: ${x.phat_bo_sung}`, x.khac_phuc && `Khắc phục: ${x.khac_phuc}`,
       x.ngay_giao_qd && `giao QĐ ${ngayVN(x.ngay_giao_qd)}`, x.thi_hanh === 'da_xong' ? `đã thi hành${x.ngay_thi_hanh ? ` ${ngayVN(x.ngay_thi_hanh)}` : ''}` : '',

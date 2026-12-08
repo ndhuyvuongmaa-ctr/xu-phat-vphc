@@ -1,5 +1,6 @@
 // Danh sách ô của một vụ: dùng chung cho form đề nghị, bảng trước/sau khi duyệt, chi tiết vụ.
 // Khoá `k` khớp cột bảng `vu` (xem migrations/001_luoc_do.sql). Không có số liệu pháp lý ở đây.
+import { tenLinhVuc } from './linh-vuc.js';
 import { tienVN, ngayVN } from './dom.js';
 import { DON_VI_RA_QD } from './don-vi-ra-qd.js';
 
@@ -36,6 +37,7 @@ export const TRUONG = [
   { k: 'ten_vi_pham', nhan: 'Tên tổ chức, cá nhân vi phạm', kieu: 'chu', nhom: 'Người / tổ chức vi phạm', batBuoc: true },
   { k: 'quoc_tich', nhan: 'Quốc tịch', kieu: 'chu', nhom: 'Người / tổ chức vi phạm' },
   { k: 'hanh_vi', nhan: 'Hành vi vi phạm', kieu: 'chu_dai', nhom: 'Người / tổ chức vi phạm', batBuoc: true },
+  { k: 'linh_vuc', nhan: 'Lĩnh vực', kieu: 'linh_vuc', nhom: 'Người / tổ chức vi phạm' },   // XP-LV: chọn từ danh mục; bắt buộc với vụ mới (máy chủ kiểm)
   { k: 'loai_doi_tuong', nhan: 'Loại đối tượng (cho Biểu 01)', kieu: 'chon', chon: LOAI_DOI_TUONG, khac: 'loai_doi_tuong_khac', nhom: 'Người / tổ chức vi phạm', batBuoc: true },
 
   { k: 'ket_qua_vu', nhan: 'Kết quả vụ (cho Biểu 01)', kieu: 'chon', chon: KET_QUA_VU, khac: 'ket_qua_khac', nhom: 'Quyết định xử phạt', macDinh: 'chua_ra_qd' },
@@ -81,6 +83,7 @@ export function hienGiaTri(k, v) {
   if (t.kieu === 'ngay') return ngayVN(v);
   if (t.kieu === 'so') return tienVN(v);
   if (t.kieu === 'bool') return v ? 'Có' : 'Không';
+  if (t.kieu === 'linh_vuc') return tenLinhVuc(v);
   if (t.kieu === 'don_vi_ra_qd') return String(v);   // chỉ hiện mã (DAD, CXR…)
   if (t.kieu === 'chon' || t.kieu === 'cot_khac') return (t.chon.find(([g]) => g === v) || [, v])[1];
   return String(v);

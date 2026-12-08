@@ -1,8 +1,9 @@
 // Tổng hợp số liệu (màn mặc định) — kiểu dashboard theo bản Stitch: 4 thẻ số liệu, biểu đồ xu hướng 6 kỳ,
 // phân bổ theo đơn vị, bộ lọc + danh sách hồ sơ trong kỳ, hoạt động gần đây.
 // Chỉ tính từ dữ liệu đã đọc được + bao-cao/dem.js — không thêm bảng/hàm SQL, không số liệu trang trí.
+import { thongKeLinhVuc } from '../linh-vuc.js';
 import { h, xoa, dat, tienVN, gioVN, dauTrang, bieuTuong, svg } from '../dom.js';
-import { chuanHoaVu, gopLanNop, kyThang, ngayVN, ngayXepKy, tinhBieu01, tongHopNhanh, dsDangXuLy, trongKy } from '../bao-cao/index.js';
+import { chuanHoaVu, gopLanNop, kyThang, ngayVN, ngayXepKy, tinhBieu01, tongHopNhanh, dsDangXuLy, trongKy, taoKy, kyLienTruoc } from '../bao-cao/index.js';
 import { NHAN_HANH_DONG, tomTatThayDoi } from '../lich-su.js';
 import { LOAI_NHAN } from '../truong.js';
 
@@ -45,9 +46,13 @@ export async function hien(ctx, main) {
   const dsThang = Array.from({ length: 12 }, (_, k) => lui(hienTai, k));
   const chonKy = h('select', { 'aria-label': 'Chọn kỳ báo cáo' }, dsThang.map((x, i) => h('option', { value: String(i) }, `Tháng ${x.t}/${x.n}`)));
   const khung = h('div', {});
+  // XP-TH1: khoảng tự chọn cạnh ô kỳ tháng; chọn lại kỳ tháng thì về như cũ
+  const tuO = h('input', { type: 'date', 'aria-label': 'Từ ngày' });
+  const denO = h('input', { type: 'date', 'aria-label': 'Đến ngày' });
+  const chuThich = h('p', { class: 'nhat', role: 'status' });
 
-  const tinh = (x) => {
-    const ky = kyThang(x.n, x.t);
+  const tinh = (x) => tinhKy(kyThang(x.n, x.t), x);
+  const tinhKy = (ky, x = null) => {
     const vuKy = dsVu.map(chuanHoaVu).filter((v) => v.trang_thai === 'hieu_luc' && trongKy(ngayXepKy(v), ky));
     const b = tinhBieu01(dsVu, ky);
     return { x, ky, vuKy, b, th: tongHopNhanh(dsVu, ky), soVu: vuKy.length, soQD: b.gui_di.cot[16], daThu: b.gui_di.cot[22] };
@@ -61,7 +66,17 @@ export async function hien(ctx, main) {
 
   const ve = () => {
     const x = dsThang[Number(chonKy.value)];
-    const nay = tinh(x); const truoc = tinh(lui(x));
+    let nay, truoc, khoang = null;
+    if (tuO.value || denO.value) {
+      try { khoang = taoKy(tuO.value, denO.value); }
+      catch (e) {
+        chuThich.textContent = '';
+        xoa(khung).append(h('div', { class: 'hop loi', role: 'alert' }, !tuO.value || !denO.value ? 'Chọn cả "Từ ngày" và "Đến ngày".' : '"Từ ngày" đang sau "Đến ngày" — hãy chọn lại.'));
+        return;
+      }
+      nay = tinhKy(khoang); truoc = tinhKy(kyLienTruoc(khoang));
+    } else { nay = tinh(x); truoc = tinh(lui(x)); }
+    chuThich.textContent = `Đang xem: ${khoang ? 'khoảng tự chọn' : `kỳ tháng ${x.t}/${x.n}`} từ ngày ${ngayVN(nay.ky.tu)} đến ngày ${ngayVN(nay.ky.den)}${khoang ? ` · so sánh với khoảng cùng độ dài liền trước (${ngayVN(truoc.ky.tu)} – ${ngayVN(truoc.ky.den)})` : ''}.`;
     const cho = dsDN.filter((d) => d.trang_thai === 'cho');
     const traLai = dsDN.filter((d) => d.trang_thai === 'tra_lai');
     const dang = dsDangXuLy(dsVu, nay.ky);
@@ -88,7 +103,12 @@ export async function hien(ctx, main) {
       soHan ? h('a', { class: 'lien-the', href: '#/sap_han' }, theSo('cho', 'Sắp đến hạn', soHan.qua + soHan.sap, 'hạn', `${soHan.qua} quá hạn · ${soHan.sap} sắp đến`)) : null);
 
     // ---------- biểu đồ xu hướng 6 kỳ ----------
-    const sauKy = [5, 4, 3, 2, 1, 0].map((k) => tinh(lui(x, k)));
+    // 6 điểm: 6 kỳ tháng, hoặc 6 khoảng cùng độ dài liền nhau kết thúc ở khoảng đang chọn
+    const sauKy = khoang
+      ? [1, 2, 3, 4, 5].reduce((ds) => [tinhKy(kyLienTruoc(ds[0].ky)), ...ds], [nay])
+      : [5, 4, 3, 2, 1, 0].map((k) => tinh(lui(x, k)));
+    const tenDiem = (k) => (k.x ? `tháng ${k.x.t}/${k.x.n}` : `${ngayVN(k.ky.tu)} – ${ngayVN(k.ky.den)}`);
+    const nhanTruc = (k) => (k.x ? `T${k.x.t}` : `${k.ky.den.slice(8, 10)}/${k.ky.den.slice(5, 7)}`);
     // Màn hẹp (điện thoại): vẽ khung nhỏ hơn để chữ trục không bị thu còn vài px; nhãn trục rút gọn
     const hep = window.innerWidth < 640;
     const W = hep ? 360 : 640; const H = hep ? 210 : 230; const L = hep ? 30 : 36; const R = hep ? 20 : 40; const T = 18; const B = 34;
@@ -97,14 +117,14 @@ export async function hien(ctx, main) {
     const Y = (v) => T + (H - T - B) * (1 - v / maxY);
     const duong = (lay) => sauKy.map((k, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(lay(k)).toFixed(1)}`).join(' ');
     const luoi = [0, 0.5, 1].map((f) => { const v = Math.round(maxY * f); return [svg('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'bd-luoi' }), svg('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'bd-chu' }, v)]; });
-    const bieuDo = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: `bieu-do${hep ? ' hep' : ''}`, role: 'img', 'aria-label': `Số vụ và số quyết định 6 kỳ gần nhất: ${sauKy.map((k) => `tháng ${k.x.t}: ${k.soVu} vụ, ${k.soQD} QĐ`).join('; ')}` },
+    const bieuDo = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: `bieu-do${hep ? ' hep' : ''}`, role: 'img', 'aria-label': `Số vụ và số quyết định 6 kỳ gần nhất: ${sauKy.map((k) => `${tenDiem(k)}: ${k.soVu} vụ, ${k.soQD} QĐ`).join('; ')}` },
       luoi,
       svg('path', { d: `${duong((k) => k.soVu)} L${X(5)} ${Y(0)} L${X(0)} ${Y(0)} Z`, class: 'bd-nen' }),
       svg('path', { d: duong((k) => k.soQD), class: 'bd-duong-phu' }),
       svg('path', { d: duong((k) => k.soVu), class: 'bd-duong' }),
       sauKy.map((k, i) => [
-        svg('circle', { cx: X(i), cy: Y(k.soVu), r: i === 5 ? 5 : 3.5, class: 'bd-diem' }, svg('title', {}, `Tháng ${k.x.t}/${k.x.n}: ${k.soVu} vụ, ${k.soQD} quyết định`)),
-        svg('text', { x: X(i), y: H - 12, 'text-anchor': 'middle', class: `bd-chu${i === 5 ? ' dam' : ''}` }, hep ? `T${k.x.t}` : `T${k.x.t}/${String(k.x.n).slice(2)} (${k.soVu})`),
+        svg('circle', { cx: X(i), cy: Y(k.soVu), r: i === 5 ? 5 : 3.5, class: 'bd-diem' }, svg('title', {}, `${tenDiem(k)}: ${k.soVu} vụ, ${k.soQD} quyết định`)),
+        svg('text', { x: X(i), y: H - 12, 'text-anchor': 'middle', class: `bd-chu${i === 5 ? ' dam' : ''}` }, hep ? nhanTruc(k) : k.x ? `T${k.x.t}/${String(k.x.n).slice(2)} (${k.soVu})` : `${nhanTruc(k)} (${k.soVu})`),
       ]));
     const theBieuDo = h('div', { class: 'the the-bieu-do' },
       h('div', { class: 'hang-dau' }, h('div', {}, h('h3', {}, 'Xu hướng vi phạm 6 kỳ gần nhất'), h('p', { class: 'nhat' }, 'Số vụ (theo ngày quyết định, vụ chưa có quyết định theo ngày biên bản) và số quyết định xử phạt.')),
@@ -190,7 +210,14 @@ export async function hien(ctx, main) {
           tomTatThayDoi(r)[0] ? h('span', { class: 'nhat' }, tomTatThayDoi(r)[0]) : null,
           h('span', { class: 'gio' }, `${gioVN(r.thoi_gian)}${r.nguoi ? ` · ${r.nguoi}` : ''}`)))));
 
-    xoa(khung).append(hang1, h('div', { class: 'hang-the' }, theBieuDo, phanBo), boLoc, h('div', { class: 'hang-the' }, theDs, viecMoi));
+    // XP-LV: thống kê theo lĩnh vực của kỳ đang xem (đơn vị: vụ của mình)
+    const tkLV = thongKeLinhVuc(nay.vuKy);
+    const theLinhVuc = h('div', { class: 'the' }, h('h3', {}, 'Theo lĩnh vực trong kỳ'),
+      h('div', { class: 'cuon' }, h('table', {},
+        h('thead', {}, h('tr', {}, ['Lĩnh vực', 'Số vụ', 'Số quyết định', 'Tiền phạt (đồng)'].map((t, i) => h('th', { class: i ? 'so' : '' }, t)))),
+        h('tbody', {}, tkLV.dong.map((d) => h('tr', {}, h('td', {}, d.ten), h('td', { class: 'so' }, d.so_vu), h('td', { class: 'so' }, d.so_qd), h('td', { class: 'so' }, tienVN(d.tien)))),
+          h('tr', { class: 'tong' }, h('td', {}, 'Cộng'), h('td', { class: 'so' }, tkLV.tong.so_vu), h('td', { class: 'so' }, tkLV.tong.so_qd), h('td', { class: 'so' }, tienVN(tkLV.tong.tien)))))));
+    xoa(khung).append(hang1, h('div', { class: 'hang-the' }, theBieuDo, phanBo), theLinhVuc, boLoc, h('div', { class: 'hang-the' }, theDs, viecMoi));
     veDs();
     [timO, dvO, ttO].forEach((o) => { o.oninput = () => { trang = 0; veDs(); }; });
   };
@@ -204,15 +231,19 @@ export async function hien(ctx, main) {
     } catch (e) { ctx.thongBao(`Không xuất được: ${e.message}`, 'loi'); }
   } }, bieuTuong('tai', 16), 'Xuất Excel toàn sổ');
 
-  chonKy.addEventListener('change', () => { trang = 0; ve(); });
+  chonKy.addEventListener('change', () => { tuO.value = ''; denO.value = ''; trang = 0; ve(); });
+  [tuO, denO].forEach((o) => o.addEventListener('change', () => { trang = 0; ve(); }));   // thiếu một ô thì nhắc chọn đủ, không giữ số của khoảng cũ
   main.append(
     h('div', { class: 'dau-man' },
       dauTrang('Phòng Pháp chế · Cảng vụ HKMT', laNguoiNhap ? `Tổng hợp số liệu — đơn vị ${ctx.nguoi.don_vi}` : 'Tổng hợp số liệu vi phạm hành chính',
         'Số liệu tính trực tiếp từ sổ theo dõi; vụ đã huỷ không tính.'),
       h('div', { class: 'thao-tac-dau' },
         h('label', { class: 'o' }, 'Kỳ báo cáo', chonKy),
+        h('label', { class: 'o' }, 'Từ ngày', tuO),
+        h('label', { class: 'o' }, 'Đến ngày', denO),
         xuatExcel,
         laNguoiNhap ? null : h('a', { class: 'nut chinh', href: '#/bao_cao' }, bieuTuong('bao_cao', 16), 'Lập báo cáo theo mẫu'))),
+    chuThich,
     khung);
   ve();
 }

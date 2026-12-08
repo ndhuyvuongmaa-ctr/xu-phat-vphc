@@ -2,6 +2,7 @@
 // cột TT + Mã vụ dính trái khi cuộn ngang, chọn ẩn/hiện cột (lưu trên máy). Điện thoại: mỗi hàng thành 1 thẻ.
 // XP-R2-1: người duyệt / quản trị bấm "Sửa" trên hàng → bấm ô nào sửa ô đó → "Lưu" ghi thẳng (hàm sua_truc_tiep,
 // bản cũ tự sao lưu thành "Đã huỷ (bản cũ)"). Đơn vị vẫn đi đường gửi hồ sơ → pháp chế duyệt (XP-R2-2: chữ trung tính).
+import { layLinhVuc, luaChonLinhVuc, coLinhVucDangDung, GOI_Y_TRONG, CHUA_PHAN } from '../linh-vuc.js';
 import { h, xoa, tienVN, ngayVN, dauTrang, bieuTuong } from '../dom.js';
 import { TAT_CA_O, NHAN, hienGiaTri } from '../truong.js';
 import { moFormDeNghi, moFormHuy, moLichSu, chuan, chuanLanNop, dungLanNop, gan_tien } from '../form-de-nghi.js';
@@ -18,7 +19,10 @@ function oSua(k, gt) {
   const nhan = NHAN[k] || k;
   if (!t) return null;
   let el, lay;
-  if (t.kieu === 'chon' || t.kieu === 'cot_khac' || t.kieu === 'don_vi_ra_qd') {
+  if (t.kieu === 'linh_vuc') {
+    el = h('select', { 'aria-label': nhan }, h('option', { value: '' }, '—'), luaChonLinhVuc(gt).map(([g, n]) => h('option', { value: g, selected: String(gt ?? '') === String(g) }, n)));
+    lay = () => (el.value === '' ? null : Number(el.value));
+  } else if (t.kieu === 'chon' || t.kieu === 'cot_khac' || t.kieu === 'don_vi_ra_qd') {
     el = h('select', { 'aria-label': nhan }, h('option', { value: '' }, '—'), t.chon.map(([g, n]) => h('option', { value: g, selected: String(gt ?? '') === String(g) }, n)));
     lay = () => (el.value === '' ? null : t.kieu === 'cot_khac' ? Number(el.value) : el.value);
   } else if (t.kieu === 'bool') {
@@ -63,6 +67,7 @@ export async function hien(ctx, main) {
   const maMo = (() => { try { return decodeURIComponent((location.hash.match(/[?&]ma=([^&]+)/) || [])[1] || ''); } catch { return ''; } })();
   if (maMo) timO.value = maMo;
   const dvO = h('select', { 'aria-label': 'Lọc theo đơn vị' }, h('option', { value: '' }, 'Tất cả đơn vị'), ctx.donVi.map((d) => h('option', { value: d.ma }, d.ma)));
+  const lvO = h('select', { 'aria-label': 'Lọc theo lĩnh vực' }, h('option', { value: '' }, 'Tất cả lĩnh vực'), layLinhVuc().map((l) => h('option', { value: l.id }, l.ten)), h('option', { value: 'chua' }, CHUA_PHAN));
   const ttO = h('select', { 'aria-label': 'Lọc theo trạng thái' },
     h('option', { value: 'hieu_luc' }, 'Đang hiệu lực'), h('option', { value: 'da_huy' }, 'Đã huỷ (kể cả bản cũ)'), h('option', { value: '' }, 'Tất cả'));
   const bang = h('div', { class: 'cuon so-cuon' });
@@ -158,6 +163,7 @@ export async function hien(ctx, main) {
     const tu = timO.value.trim().toLowerCase();
     const ds = dsVu.filter((v) =>
       (!dvO.value || v.don_vi === dvO.value) && (!ttO.value || v.trang_thai === ttO.value) &&
+      (!lvO.value || (lvO.value === 'chua' ? !v.linh_vuc : v.linh_vuc === Number(lvO.value))) &&
       (!tu || [v.ma_vu, v.ten_vi_pham, v.so_bb, v.so_qd, v.hanh_vi].some((x) => String(x || '').toLowerCase().includes(tu))));
     dem.textContent = `${ds.length} vụ`;
     const cot = COT.filter((c) => c.co_dinh || !an.has(c.ma));
@@ -202,7 +208,7 @@ export async function hien(ctx, main) {
         biChot(theoId[sua.id]) ? h('strong', {}, ' Kỳ đã chốt — sửa sẽ làm đổi số đã báo cáo.') : null) : '',
       h('table', { class: 'so-bang' }, thead, h('tbody', {}, hang)));
   };
-  [timO, dvO, ttO].forEach((o) => o.addEventListener('input', () => { if (!sua) ve(); }));
+  [timO, dvO, ttO, lvO].forEach((o) => o.addEventListener('input', () => { if (!sua) ve(); }));
 
   const nutDonVi = laNguoiNhap ? h('div', { class: 'thao-tac-dau' },
     h('button', { type: 'button', onclick: async () => (await import('../nhap-excel.js')).taiMau(ctx) }, bieuTuong('tai', 16), 'Tải file mẫu'),
@@ -215,7 +221,8 @@ export async function hien(ctx, main) {
       dauTrang('Sổ theo dõi', laNguoiNhap ? `Hồ sơ vụ việc của đơn vị ${ctx.nguoi.don_vi}` : 'Sổ theo dõi xử phạt vi phạm hành chính',
         laNguoiNhap ? 'Thêm vụ việc hoặc nhập nhiều vụ từ file Excel, rồi gửi hồ sơ để pháp chế nhận vào sổ.' : 'Đúng cột của sổ theo dõi. Bấm "Sửa" trên một hàng rồi bấm vào ô cần sửa; bấm "Lưu" là ghi thẳng vào sổ.'),
       nutDonVi),
-    h('div', { class: 'hang' }, timO, laNguoiNhap ? null : dvO, ttO, chonCot, dem),
+    h('div', { class: 'hang' }, timO, laNguoiNhap ? null : dvO, lvO, ttO, chonCot, dem),
+    coLinhVucDangDung() ? null : h('p', { class: 'nhat' }, GOI_Y_TRONG),
     bang,
     laNguoiNhap ? h('p', { class: 'nhat' }, 'Hồ sơ gửi đi sẽ ở trạng thái "Đã gửi" cho tới khi pháp chế nhận vào sổ.') : null));
   ve();

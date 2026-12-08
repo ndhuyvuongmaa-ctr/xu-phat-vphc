@@ -1,6 +1,7 @@
 // XP-R3 — "Báo cáo theo yêu cầu": bảng tự dựng (chọn kỳ + cơ sở ngày, chọn/xếp cột, lọc từng cột, gom nhóm, sắp xếp).
 // Module THUẦN (không DOM, không mạng) — chạy được ở trình duyệt và Node (dev/kiem-r3.mjs). Dữ liệu vào là danh sách vụ
 // đã gắn lần nộp (gopLanNop); quyền thấy vụ nào do RLS của máy chủ quyết định, module này không lọc theo đơn vị.
+import { tenLinhVuc } from '../linh-vuc.js';
 import { ngayISO, ngayVN, trongKy, kyThang } from './ky.js';
 import { LOAI_DOI_TUONG, KET_QUA_VU, THI_HANH, LOAI_LAN_NOP } from '../truong.js';
 import { DON_VI_RA_QD } from '../don-vi-ra-qd.js';
@@ -30,6 +31,7 @@ export const COT_YC = [
   { ma: 'ten_vi_pham', nhan: 'Tên tổ chức, cá nhân vi phạm', kieu: 'chu', gt: (v) => v.ten_vi_pham },
   { ma: 'quoc_tich', nhan: 'Quốc tịch', kieu: 'chu', gt: (v) => v.quoc_tich },
   { ma: 'hanh_vi', nhan: 'Hành vi vi phạm', kieu: 'chu', dai: true, gt: (v) => v.hanh_vi },
+  { ma: 'linh_vuc', nhan: 'Lĩnh vực', kieu: 'chu', gt: (v) => tenLinhVuc(v.linh_vuc) },
   { ma: 'loai_doi_tuong', nhan: 'Loại đối tượng', kieu: 'danh_muc', ds: LOAI_DOI_TUONG, gt: (v) => v.loai_doi_tuong, hien: (v) => (v.loai_doi_tuong === 'khac' && v.loai_doi_tuong_khac ? `Khác: ${v.loai_doi_tuong_khac}` : N_LOAI[v.loai_doi_tuong] || '') },
   { ma: 'so_ngay_qd', nhan: 'Số; ngày quyết định', kieu: 'chu', gt: (v) => soNgay(v.so_qd, v.ngay_qd) },
   { ma: 'so_qd', nhan: 'Số quyết định', kieu: 'chu', gt: (v) => v.so_qd },
