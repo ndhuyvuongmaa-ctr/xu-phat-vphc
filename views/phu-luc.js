@@ -278,7 +278,7 @@ export async function hien(ctx, main) {
     });
   };
   const thanhFile = h('div', { class: 'thao-tac-dau' },
-    h('button', { type: 'button', onclick: async () => (await import('../nhap-phu-luc.js')).taiMauPhuLuc() }, bieuTuong('tai', 16), 'Tải file mẫu'),
+    h('button', { type: 'button', onclick: async () => (await import('../nhap-phu-luc.js')).taiMauPhuLuc(ky()) }, bieuTuong('tai', 16), 'Tải file mẫu'),
     h('button', { type: 'button', onclick: async () => (await import('../nhap-phu-luc.js')).moNhapPhuLuc(ctx, { nam, thang, laDuyet, donViChon, donVi: (await ctx.api.lay('don_vi')), sauNhap: () => ve() }) }, bieuTuong('nhap', 16), 'Nhập từ file'),
     h('button', { type: 'button', onclick: async () => (await import('../nhap-phu-luc.js')).xuatPhuLuc(ctx, ky(), { laDuyet, donViChon }) }, bieuTuong('tai', 16), 'Xuất Excel'),
     h('button', { class: 'chinh', type: 'button', onclick: hopThem }, '+ Thêm'));

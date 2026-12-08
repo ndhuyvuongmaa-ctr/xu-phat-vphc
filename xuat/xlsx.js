@@ -67,7 +67,33 @@ export function sheetPhang(tieuDe, hang, kieuDong = () => 2) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${rong}</cols><sheetData>${dong.join('')}</sheetData></worksheet>`;
 }
 
-const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Times New Roman"/></font><font><b/><sz val="11"/><name val="Times New Roman"/></font><font><i/><sz val="11"/><name val="Times New Roman"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="3" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+/**
+ * Sheet dạng BIỂU MẪU giống bản Word (XP-R6-M): vài dòng tiêu đề gộp ngang (in đậm/nghiêng, không kẻ ô),
+ * rồi hàng tiêu đề bảng (1 hoặc 2 tầng, có ô gộp), rồi các dòng dữ liệu kẻ ô, thêm `soDongTrong` dòng trống kẻ sẵn.
+ * dau: [{ chu, kieu: 'dam' | 'nghieng' }]; tieuDe: mảng hàng (mỗi hàng mảng ô; null = ô bị gộp); gop: ['A5:A6', ...] tính từ hàng tiêu đề bảng đầu tiên = 1;
+ * hang: [{ o: [...], nghieng?: bool }]; rong: độ rộng từng cột.
+ */
+export function sheetBieuMau({ dau = [], tieuDe, gop = [], hang = [], rong, soDongTrong = 0 }) {
+  const n = rong.length, dong = [], gopThat = [];
+  let r = 1;
+  for (const d of dau) {
+    dong.push(`<row r="${r}"${d.cao ? ` ht="${d.cao}" customHeight="1"` : ''}>${oXml(0, r, d.chu, d.kieu === 'nghieng' ? 6 : 5)}</row>`);
+    if (n > 1) gopThat.push(`A${r}:${chuCot(n - 1)}${r}`);
+    r++;
+  }
+  r++;   // 1 dòng trống trước bảng
+  const dauBang = r;
+  for (const t of tieuDe) { dong.push(`<row r="${r}">${t.map((g, c) => oXml(c, r, g ?? '', 1)).join('')}</row>`); r++; }
+  for (const g of gop) gopThat.push(g.replace(/(\d+)/g, (m) => String(Number(m) + dauBang - 1)));
+  const soTang = tieuDe.length;
+  for (const h of hang) { dong.push(`<row r="${r}">${h.o.map((g, c) => oXml(c, r, g, h.nghieng ? 4 : 2)).join('')}</row>`); r++; }
+  for (let k = 0; k < soDongTrong; k++) { dong.push(`<row r="${r}">${rong.map((_, c) => oXml(c, r, '', 2)).join('')}</row>`); r++; }
+  const cols = rong.map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join('');
+  const dongDong = dauBang + soTang - 1;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="${dongDong}" topLeftCell="A${dongDong + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${dong.join('')}</sheetData>${gopThat.length ? `<mergeCells count="${gopThat.length}">${gopThat.map((g) => `<mergeCell ref="${g}"/>`).join('')}</mergeCells>` : ''}<pageSetup orientation="landscape" paperSize="9"/></worksheet>`;
+}
+
+const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Times New Roman"/></font><font><b/><sz val="11"/><name val="Times New Roman"/></font><font><i/><sz val="11"/><name val="Times New Roman"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="3" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 
 /** Đóng gói các sheet [{ten, xml}] thành .xlsx. */
 export async function dongGoiXlsx(sheets) {

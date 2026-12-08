@@ -3,7 +3,7 @@
 // dùng chung luật của luu_kh_kiem_tra / luu_cuoc_kiem_tra / luu_phu_luc_ky). File xuất nhập lại được.
 import { h, xoa } from './dom.js';
 import { taiXuong, MIME_XLSX } from './xuat/goi.js';
-import { sheetPhang, dongGoiXlsx } from './xuat/xlsx.js';
+import { sheetPhang, sheetBieuMau, dongGoiXlsx } from './xuat/xlsx.js';
 import { docXlsxCacSheet, docNgay, GIOI_HAN_DONG } from './nhap-excel.js';
 import { mucKy, mucKyCacDonVi } from './bao-cao/ngoai-bang.js';
 import { kyThang } from './bao-cao/ky.js';
@@ -22,17 +22,46 @@ const dmy = (s) => { const t = String(s ?? '').slice(0, 10); return t ? `${t.sli
 const iso10 = (s) => String(s ?? '').slice(0, 10);
 
 // ---------------- File mẫu ----------------
-/** File mẫu: 3 sheet, dòng 1 tiêu đề, 1 dòng ví dụ in nghiêng ("xoá dòng này"); không cột đơn vị (lấy từ tài khoản). */
-export async function taoFileMauPhuLuc() {
-  const nghieng = (i) => (i === 0 ? 4 : 2);
-  const sheets = [
-    { ten: TEN_SHEET.pl1, xml: sheetPhang(COT_PL1, [['', VI_DU_NOTE + ': Kiểm tra công tác bảo đảm an ninh', 'Các đại diện (giả)', 'Quý III/2026', 'Ghi chú ví dụ']], nghieng) },
-    { ten: TEN_SHEET.pl2, xml: sheetPhang(COT_PL2, [[VI_DU_NOTE + ': Kiểm tra an ninh nhà ga', 'Đại diện (giả)', '25/09/2026', '27/09/2026', 'Quý III/2026', '']], nghieng) },
-    { ten: TEN_SHEET.dc, xml: sheetPhang(COT_DC, [[VI_DU_NOTE, '', 'Ví dụ: Tiếp 2 lượt công dân'], [MUC_DC[0], '', ''], [MUC_DC[1], '', '']], (i) => (i === 0 ? 4 : 2)) },
-  ];
-  return dongGoiXlsx(sheets);
+// XP-R6-M — File mẫu trình bày GIỐNG bản Word gửi Cục (Phụ lục 1, Phụ lục 2, Đề cương): tiêu đề, cột TT, tên cột như Word,
+// "Thời gian thực hiện" chia Từ ngày / Đến ngày, dòng ghi chú cách điền, dòng ví dụ in nghiêng "xoá dòng này", dòng trống kẻ sẵn.
+// Không cột đơn vị (lấy từ tài khoản); năm kế hoạch lấy theo kỳ khi nhập. File cũ (dạng bảng phẳng) vẫn nhập được.
+export const MAU_PL1 = ['TT', 'Nội dung kiểm tra', 'Đối tượng', 'Thời gian dự kiến thực hiện', 'Ghi chú'];
+export const MAU_PL2 = [
+  ['TT', 'Nội dung cuộc kiểm tra đã thực hiện', 'Đối tượng kiểm tra', 'Thời gian thực hiện', null, 'Thời gian theo kế hoạch được phê duyệt', 'Ghi chú'],
+  [null, null, null, 'Từ ngày', 'Đến ngày', null, null],
+];
+export const MAU_DC = ['Mục', 'Số đơn', 'Nội dung'];
+const nhanKy = (k) => (k ? ` ${k.nhan.replace(/^Tháng\s*/i, 'THÁNG ')}` : ' THÁNG ...../20...');
+const tuDen = (k) => (k ? `từ ngày ${dmy(k.tu)} đến ngày ${dmy(k.den)}` : 'từ ngày ..../..../20... đến ngày ..../..../20...');
+
+/** File mẫu: 3 sheet trình bày như Phụ lục 1, Phụ lục 2, Đề cương của văn bản Word. k (tuỳ chọn) = kỳ đang chọn để ghi sẵn tháng. */
+export async function taoFileMauPhuLuc(k = null) {
+  const pl1 = sheetBieuMau({
+    dau: [{ chu: 'Phụ lục 1', kieu: 'dam' }, { chu: `DỰ THẢO KẾ HOẠCH KIỂM TRA NĂM ${k ? String(k.den).slice(0, 4) : '20...'}`, kieu: 'dam' },
+      { chu: '(Mỗi việc kiểm tra dự kiến ghi một dòng. Không có thì để trống bảng. Năm kế hoạch lấy theo kỳ đang chọn khi nhập.)', kieu: 'nghieng', cao: 30 }],
+    tieuDe: [MAU_PL1],
+    hang: [{ o: [1, VI_DU_NOTE + ': Kiểm tra công tác bảo đảm an ninh hàng không', 'Các doanh nghiệp tại cảng (giả)', 'Quý III/2026', ''], nghieng: true }],
+    rong: [6, 48, 30, 22, 20], soDongTrong: 10,
+  });
+  const pl2 = sheetBieuMau({
+    dau: [{ chu: 'Phụ lục 2', kieu: 'dam' }, { chu: `BẢNG BÁO CÁO TÌNH HÌNH THỰC HIỆN KẾ HOẠCH KIỂM TRA${nhanKy(k)}`, kieu: 'dam' },
+      { chu: `(Kỳ báo cáo ${tuDen(k)}. Mỗi cuộc kiểm tra đã thực hiện ghi một dòng; ngày ghi dạng ngày/tháng/năm, vd 25/09/2026.)`, kieu: 'nghieng', cao: 30 }],
+    tieuDe: MAU_PL2,
+    gop: ['A1:A2', 'B1:B2', 'C1:C2', 'D1:E1', 'F1:F2', 'G1:G2'],
+    hang: [{ o: [1, VI_DU_NOTE + ': Kiểm tra an ninh khu vực nhà ga', 'Đơn vị khai thác nhà ga (giả)', '25/09/2026', '27/09/2026', 'Quý III/2026', ''], nghieng: true }],
+    rong: [6, 44, 28, 13, 13, 24, 18], soDongTrong: 10,
+  });
+  const dc = sheetBieuMau({
+    dau: [{ chu: 'ĐỀ CƯƠNG', kieu: 'dam' }, { chu: 'VỀ CÔNG TÁC TIẾP CÔNG DÂN, GIẢI QUYẾT KHIẾU NẠI, TỐ CÁO', kieu: 'dam' },
+      { chu: `(Kỳ báo cáo ${tuDen(k)}. Ghi nội dung vào cột "Nội dung"; mục 2 ghi thêm số đơn nhận được trong kỳ. Không có thì ghi "Không.")`, kieu: 'nghieng', cao: 30 }],
+    tieuDe: [MAU_DC],
+    hang: [{ o: [MUC_DC[0], '', ''] }, { o: [MUC_DC[1], '', ''] },
+      { o: [VI_DU_NOTE, 2, 'Trong kỳ, đơn vị tiếp nhận 2 đơn phản ánh; đã chuyển bộ phận liên quan xử lý (giả).'], nghieng: true }],
+    rong: [36, 10, 70],
+  });
+  return dongGoiXlsx([{ ten: TEN_SHEET.pl1, xml: pl1 }, { ten: TEN_SHEET.pl2, xml: pl2 }, { ten: TEN_SHEET.dc, xml: dc }]);
 }
-export async function taiMauPhuLuc() { taiXuong('Mau-nhap-phu-luc-thang.xlsx', await taoFileMauPhuLuc(), MIME_XLSX); }
+export async function taiMauPhuLuc(k = null) { taiXuong('Mau-nhap-phu-luc-thang.xlsx', await taoFileMauPhuLuc(k), MIME_XLSX); }
 
 // ---------------- Xuất ----------------
 /**
@@ -78,25 +107,41 @@ export async function xuatPhuLuc(ctx, k, { laDuyet, donViChon }) {
 // ---------------- Đọc file ----------------
 const NHAN = {
   pl1: { nam: ['nam'], noi_dung: ['noi dung'], doi_tuong: ['doi tuong'], thoi_gian_du_kien: ['thoi gian'], ghi_chu: ['ghi chu'], don_vi: ['don vi'] },
-  pl2: { noi_dung: ['noi dung'], doi_tuong: ['doi tuong'], ngay_bat_dau: ['ngay bat dau'], ngay_ket_thuc: ['ngay ket thuc'], thoi_gian_ke_hoach: ['thoi gian'], ghi_chu: ['ghi chu'], don_vi: ['don vi'] },
-  dc: { muc: ['muc'], so: ['so'], noi_dung: ['noi dung'], don_vi: ['don vi'] },
+  pl2: { noi_dung: ['noi dung'], doi_tuong: ['doi tuong'], ngay_bat_dau: ['ngay bat dau', 'tu ngay'], ngay_ket_thuc: ['ngay ket thuc', 'den ngay'], thoi_gian_ke_hoach: ['thoi gian theo ke hoach', 'thoi gian ke hoach'], ghi_chu: ['ghi chu'], don_vi: ['don vi'] },
+  dc: { muc: ['muc'], so: ['so', 'so don'], noi_dung: ['noi dung'], don_vi: ['don vi'] },
 };
 const CHI_KHOP_CHINH_XAC = new Set(['so', 'muc', 'nam']);
-/** Tìm hàng tiêu đề (trong 4 hàng đầu) → { vt: Map(khoá → chỉ số cột), soTieuDe }. */
+/** Tìm hàng tiêu đề (trong 10 hàng đầu; bỏ qua dòng tên phụ lục/ghi chú) → { vt: Map(khoá → chỉ số cột), soTieuDe }.
+ *  Tiêu đề 2 tầng (vd "Thời gian thực hiện" → "Từ ngày" / "Đến ngày"): gộp thêm hàng dưới nếu MỌI ô có chữ của hàng đó đều là nhãn cột. */
 function banDo(hang, loai) {
   const mau = NHAN[loai];
-  let tot = { vt: new Map(), soTieuDe: 0 };
-  for (let r = 0; r < Math.min(hang.length, 4); r++) {
-    const vt = new Map();
+  const docHang = (r, vt) => {
+    let khongKhop = 0;
     (hang[r] || []).forEach((g, i) => {
       const s = bo(g);
       if (!s) return;
+      let trung = false;
       for (const [khoa, ds] of Object.entries(mau)) {
-        if (vt.has(khoa)) continue;
-        if (ds.some((a) => s === a || (!CHI_KHOP_CHINH_XAC.has(khoa) && s.startsWith(a)))) { vt.set(khoa, i); break; }
+        if (!ds.some((a) => s === a || (!CHI_KHOP_CHINH_XAC.has(khoa) && s.startsWith(a)))) continue;
+        trung = true;
+        if (!vt.has(khoa) && ![...vt.values()].includes(i)) vt.set(khoa, i);
+        break;
       }
+      if (!trung && s !== 'tt' && s !== 'stt') khongKhop++;
     });
-    if (vt.size > tot.vt.size) tot = { vt, soTieuDe: r + 1 };
+    return khongKhop;
+  };
+  let tot = { vt: new Map(), soTieuDe: 0 };
+  for (let r = 0; r < Math.min(hang.length, 10); r++) {
+    const vt = new Map();
+    docHang(r, vt);
+    if (!vt.size) continue;
+    let so = r + 1;
+    if (r + 1 < hang.length && !rong(hang[r + 1] || [])) {
+      const thu = new Map(vt);
+      if (docHang(r + 1, thu) === 0 && thu.size > vt.size) { for (const [k2, v] of thu) vt.set(k2, v); so = r + 2; }
+    }
+    if (vt.size > tot.vt.size) tot = { vt, soTieuDe: so };
   }
   return tot;
 }
@@ -279,9 +324,9 @@ export function moNhapPhuLuc(ctx, { nam, thang, laDuyet, donViChon, donVi, sauNh
   const ht = ctx.hopThoai({
     tieuDe: 'Nhập phụ lục tháng từ file Excel', lop: 'rong',
     than: [
-      h('p', {}, 'Dùng đúng file mẫu (nút "Tải file mẫu"): 3 sheet Phụ lục 1, Phụ lục 2, Đề cương. Tệp chỉ được đọc trên máy này; hệ kiểm từng dòng như khi nhập tay. ', h('strong', {}, 'Nhập tất cả hoặc không dòng nào.')),
+      h('p', {}, 'Dùng file mẫu (nút "Tải file mẫu"): 3 sheet trình bày như Phụ lục 1, Phụ lục 2, Đề cương của báo cáo Word — điền vào bảng, xoá dòng ví dụ. Tệp chỉ được đọc trên máy này; hệ kiểm từng dòng như khi nhập tay. ', h('strong', {}, 'Nhập tất cả hoặc không dòng nào.')),
       h('div', { class: 'hang' }, h('label', { class: 'o' }, 'Năm', namO), h('label', { class: 'o' }, 'Kỳ báo cáo (cho đề cương, Phụ lục 2)', thangO), dvO ? h('label', { class: 'o' }, 'Nhập cho', dvO) : null),
-      h('div', { class: 'hang' }, chonTep, h('button', { type: 'button', onclick: taiMauPhuLuc }, 'Tải file mẫu')),
+      h('div', { class: 'hang' }, chonTep, h('button', { type: 'button', onclick: () => taiMauPhuLuc(kyHienTai()) }, 'Tải file mẫu')),
       tomTat, khung],
     nut: [h('button', { type: 'button', onclick: () => ht.dong() }, 'Đóng'), nutNhap],
   });
