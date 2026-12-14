@@ -71,11 +71,13 @@ export function hoSoTraLaiConMo(ds) {
 /** Lần gửi lại (chưa rút) SAU một hồ sơ sửa / thêm bị trả lại → lần mới nhất, không có → null. */
 export function lanGuiLai(r, ds) {
   if (!r || r.loai === 'huy') return null;
-  const soBB = (d) => String(d.du_lieu?.so_bb ?? '').normalize('NFC').trim().toLowerCase();
+  // cùng cách so với máy chủ (migration 018): số BB bỏ mọi khoảng trắng / ký tự vô hình; ngày "2026-1-5" = "2026-01-05". Hồ sơ trả lại không có ngày thì so số.
+  const soBB = (d) => String(d.du_lieu?.so_bb ?? '').normalize('NFC').replace(/[\s\u00a0\u00ad\u180e\u2000-\u200f\u2028-\u202f\u205f-\u2064\u3000\ufeff]/g, '').toLowerCase();
+  const ngayBB = (d) => { const t = String(d.du_lieu?.ngay_bb ?? '').trim(); const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : t; };
   const luc = (d) => new Date(d.gui_luc).getTime();
   const sau = (ds || []).filter((s) => s !== r && s.trang_thai !== 'rut' && luc(s) > luc(r)
     && (r.loai === 'them'
-      ? s.loai === 'them' && s.don_vi === r.don_vi && !!soBB(r) && soBB(s) === soBB(r)
+      ? s.loai === 'them' && s.don_vi === r.don_vi && !!soBB(r) && soBB(s) === soBB(r) && (!ngayBB(r) || ngayBB(s) === ngayBB(r))
       : !!r.vu_id && s.vu_id === r.vu_id));
   return sau.sort((a, b) => luc(b) - luc(a))[0] || null;
 }
@@ -100,6 +102,6 @@ export function oViec(vai, so = {}) {
   const oHan = { ma: 'han', nhan: nghiem ? 'Vụ việc sắp đến hạn / quá hạn của đơn vị' : 'Vụ sắp đến hạn / quá hạn', so: han ? han.qua + han.sap : null, phu: han ? `${han.qua} quá hạn · ${han.sap} sắp đến hạn` : 'Chưa tải được số liệu', man: 'sap_han', bt: 'cho', gap: !!han && han.qua > 0 };
   const o = nghiem
     ? [oHan, { ma: 'tra_lai', nhan: 'Hồ sơ bị trả lại cần bổ sung', so: so1(so.traLai), phu: phu(so.traLai, 'Đề nghị bổ sung và gửi lại'), man: 'de_nghi', bt: 'nhap', gap: so.traLai > 0 }]
-    : [{ ma: 'cho_duyet', nhan: 'Hồ sơ chờ duyệt', so: so1(so.choDuyet), phu: phu(so.choDuyet, 'đơn vị đã gửi, chờ bạn xem'), man: 'duyet', bt: 'cho', gap: false }, oHan];
+    : [{ ma: 'cho_duyet', nhan: 'Hồ sơ chờ duyệt', so: so1(so.choDuyet), phu: phu(so.choDuyet, 'đơn vị đã gửi, chờ duyệt'), man: 'duyet', bt: 'cho', gap: false }, oHan];
   return { o, thaLong: o.every((x) => x.so === 0), cauTrong: nghiem ? CAU_KHONG_HO_SO : CAU_THA_LONG };
 }

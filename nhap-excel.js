@@ -202,6 +202,9 @@ export async function docFileHoSo(byte, donViNhap) {
   return ds;
 }
 
+/** Khoá trùng hồ sơ thêm, chuẩn hoá như máy chủ (migration 018): số BB bỏ mọi khoảng trắng / ký tự vô hình, không phân biệt hoa thường; kèm ngày BB. */
+export const khoaBienBan = (d) => `${String(d.so_bb ?? '').normalize('NFC').replace(/[\s\u00a0\u00ad\u180e\u2000-\u200f\u2028-\u202f\u205f-\u2064\u3000\ufeff]/g, '').toLowerCase()}|${d.ngay_bb ?? ''}`;
+
 // ---------------- Hộp nhập từ file ----------------
 export function moNhapFile(ctx) {
   const chonTep = h('input', { type: 'file', accept: '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'aria-label': 'Chọn tệp Excel' });
@@ -243,8 +246,8 @@ export function moNhapFile(ctx) {
       // Trùng số + ngày biên bản ngay trong tệp
       const daThay = new Map();
       ds = doc.map((x, i) => {
-        const khoa = `${x.duLieu.so_bb}|${x.duLieu.ngay_bb}`;
-        const loiTrung = x.duLieu.so_bb && daThay.has(khoa) ? [`Trùng số + ngày biên bản với dòng ${daThay.get(khoa)} trong tệp`] : [];
+        const khoa = khoaBienBan(x.duLieu);
+        const loiTrung = x.duLieu.so_bb && x.duLieu.ngay_bb && daThay.has(khoa) ? [`Trùng số + ngày biên bản với dòng ${daThay.get(khoa)} trong tệp`] : [];
         if (x.duLieu.so_bb) daThay.set(khoa, x.so);
         const loi = [...x.loiDoc, ...loiTrung, ...(kt[i]?.loi || [])];
         return { ...x, loi, canhBao: kt[i]?.canh_bao || [], chon: !loi.length };
