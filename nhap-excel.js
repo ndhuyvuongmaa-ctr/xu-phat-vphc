@@ -205,18 +205,38 @@ export async function docFileHoSo(byte, donViNhap) {
 /** Khoá trùng hồ sơ thêm, chuẩn hoá như máy chủ (migration 018): số BB bỏ mọi khoảng trắng / ký tự vô hình, không phân biệt hoa thường; kèm ngày BB. */
 export const khoaBienBan = (d) => `${String(d.so_bb ?? '').normalize('NFC').replace(/[\s\u00a0\u00ad\u180e\u2000-\u200f\u2028-\u202f\u205f-\u2064\u3000\ufeff]/g, '').toLowerCase()}|${d.ngay_bb ?? ''}`;
 
+/**
+ * Trạng thái nút gửi theo số dòng CÒN gửi được (dòng đã gửi đã rời danh sách; dòng lỗi / bị từ chối mang `loi`).
+ * `xong` chỉ có chữ khi đã gửi ít nhất một lượt và không còn dòng nào gửi được.
+ */
+export function trangThaiGui(ds, daGui = 0) {
+  const chon = ds.filter((x) => x.chon && !x.loi.length).length;
+  const tuChoi = ds.filter((x) => x.tuChoi).length;
+  const het = (daGui > 0 || tuChoi > 0) && !ds.some((x) => !x.loi.length);
+  return { chon, xong: het ? `Đã gửi xong — ${daGui} hồ sơ đã gửi, ${tuChoi} bị từ chối (xem lý do ở từng dòng)` : '' };
+}
+
 // ---------------- Hộp nhập từ file ----------------
 export function moNhapFile(ctx) {
-  const chonTep = h('input', { type: 'file', accept: '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'aria-label': 'Chọn tệp Excel' });
+  // xoá giá trị khi bấm để chọn lại ĐÚNG tệp vừa sửa trong Excel vẫn đọc lại
+  const chonTep = h('input', { type: 'file', accept: '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'aria-label': 'Chọn tệp Excel', onclick: (e) => { e.target.value = ''; } });
   const khung = h('div', {});
   const tomTat = h('p', { class: 'nhat' });
-  let ds = [];
+  let ds = [], daGui = 0;
   const nutGui = h('button', { class: 'chinh', type: 'button', disabled: true }, 'Gửi hồ sơ');
-  const capNhatNut = () => { const n = ds.filter((x) => x.chon).length; nutGui.disabled = !n; nutGui.textContent = n ? `Gửi ${n} hồ sơ` : 'Gửi hồ sơ'; };
+  const capNhatNut = () => {
+    const { chon, xong } = trangThaiGui(ds, daGui);
+    nutGui.disabled = !chon;
+    nutGui.textContent = chon ? `Gửi ${chon} hồ sơ` : 'Gửi hồ sơ';
+    if (xong) tomTat.textContent = xong;
+  };
 
   const ve = () => {
     const tot = ds.filter((x) => !x.loi.length).length;
-    tomTat.textContent = `Đọc được ${ds.length} dòng: ${tot} dòng hợp lệ, ${ds.length - tot} dòng lỗi (tô đỏ — sửa trong Excel rồi nhập lại).`;
+    const tuChoi = ds.filter((x) => x.tuChoi).length;
+    tomTat.textContent = daGui || tuChoi
+      ? `Đã gửi ${daGui} hồ sơ. Còn ${ds.length} dòng: ${tot} dòng gửi được, ${ds.length - tot} dòng lỗi hoặc bị từ chối (tô đỏ — sửa trong Excel rồi nhập lại).`
+      : `Đọc được ${ds.length} dòng: ${tot} dòng hợp lệ, ${ds.length - tot} dòng lỗi (tô đỏ — sửa trong Excel rồi nhập lại).`;
     dat2(khung, h('div', { class: 'cuon' }, h('table', { class: 'bang-nhap giu' },
       h('thead', {}, h('tr', {}, ['', 'Dòng', 'Số; ngày BB', 'Tên tổ chức, cá nhân', 'Hành vi', 'Số; ngày QĐ', 'Số tiền', 'Kiểm tra'].map((t) => h('th', {}, t)))),
       h('tbody', {}, ds.map((x) => h('tr', { class: x.loi.length ? 'loi' : null },
@@ -252,10 +272,11 @@ export function moNhapFile(ctx) {
         const loi = [...x.loiDoc, ...loiTrung, ...(kt[i]?.loi || [])];
         return { ...x, loi, canhBao: kt[i]?.canh_bao || [], chon: !loi.length };
       });
+      daGui = 0;
       ve();
     } catch (e) {
       dat2(khung, h('div', { class: 'hop loi' }, e.message || String(e)));
-      ds = []; capNhatNut(); tomTat.textContent = '';
+      ds = []; daGui = 0; capNhatNut(); tomTat.textContent = '';
     }
   });
 
@@ -266,13 +287,14 @@ export function moNhapFile(ctx) {
     if (!(await ctx.xacNhan('Gửi hồ sơ', `Gửi ${chon.length} hồ sơ cho pháp chế? Mỗi dòng là một hồ sơ riêng, vào sổ sau khi pháp chế nhận.`, `Gửi ${chon.length} hồ sơ`))) { capNhatNut(); return; }
     let tot = 0;
     for (const x of chon) {
-      nutGui.textContent = `Đang gửi ${tot + 1}/${chon.length}…`;
+      nutGui.textContent = `Đang gửi ${chon.indexOf(x) + 1}/${chon.length}…`;
       try {
         const kq = await ctx.api.rpc('gui_de_nghi', { p_loai: 'them', p_vu_id: null, p_du_lieu: x.duLieu, p_ly_do: `${LY_DO_THEM} (nhập từ file, dòng ${x.so})` });
-        if (kq?.ok) { tot++; x.chon = false; x.loi = []; x.daGui = true; } else x.loi = kq?.loi || ['Không gửi được'];
-      } catch (e) { x.loi = [e.message || String(e)]; }
+        if (kq?.ok) { tot++; x.chon = false; x.daGui = true; } else Object.assign(x, { loi: kq?.loi || ['Không gửi được'], chon: false, tuChoi: true });
+      } catch (e) { Object.assign(x, { loi: [e.message || String(e)], chon: false, tuChoi: true }); }
     }
     ds = ds.filter((x) => !x.daGui);
+    daGui += tot;
     ve();
     ctx.thongBao(`Đã gửi ${tot}/${chon.length} hồ sơ.${tot < chon.length ? ' Các dòng còn lại xem lỗi trong bảng.' : ''}`, tot === chon.length ? 'ok' : 'cb');
     if (tot === chon.length) { ht.dong(); ctx.diDen('de_nghi'); }
