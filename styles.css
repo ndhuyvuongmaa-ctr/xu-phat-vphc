@@ -673,6 +673,35 @@ tr.dang-chon td { box-shadow: inset 0 2px 0 var(--chinh), inset 0 -2px 0 var(--c
 .huong-dan section { margin-bottom: 16px; }
 .huong-dan li { margin: 4px 0; line-height: 1.5; }
 
+/* XP-CHAO — khối lời chào đầu màn Tổng hợp số liệu (gọn, không đẩy số liệu xuống xa) */
+.chao { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; padding-bottom: 14px; }
+.chao:not(.trang-trong) { background: linear-gradient(135deg, var(--chinh-nhat), transparent 70%); }
+.chao-dau { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.chao-chu { min-width: 0; }
+.chao-chu h2 { font-size: clamp(18px, 2.6vw, 24px); line-height: 1.25; margin: 0; color: var(--chinh); overflow-wrap: anywhere; }
+.chao.trang-trong .chao-chu h2 { color: inherit; font-weight: 650; }
+.chao-chu p { margin: 2px 0 0; }
+.chao-cau { line-height: 1.45; }
+.chao-hinh { flex: none; }
+.chao-mat, .chao-trang, .chao-sao { fill: var(--chinh-nhat); stroke: var(--chinh); stroke-width: 3; stroke-linejoin: round; }
+.chao-sao { fill: var(--chinh); stroke: none; }
+.chao-tia line, .chao-net { fill: none; stroke: var(--chinh); stroke-width: 5; stroke-linecap: round; }
+.chao-net { stroke-width: 4; }
+.chao-net-dac { fill: var(--chinh); }
+.chao-tia { transform-origin: 60px 60px; animation: chao-quay 40s linear infinite; }
+.chao-sao { animation: chao-nhay 3s ease-in-out infinite; }
+@keyframes chao-quay { to { transform: rotate(360deg); } }
+@keyframes chao-nhay { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .chao-tia, .chao-sao { animation: none; } }
+.chao-luoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+a.chao-o { display: flex; align-items: center; gap: 10px; padding: 8px 12px; min-height: 44px; border: 1px solid var(--vien, rgba(105, 89, 135, .25)); border-radius: 12px; text-decoration: none; color: inherit; }
+a.chao-o:hover { border-color: var(--chinh); color: inherit; }
+a.chao-o .o-icon { flex: none; color: var(--chinh); }
+a.chao-o.gap { border-left: 4px solid var(--chinh); }
+.chao-so { font-size: 1.5rem; font-weight: 650; color: var(--chinh); font-variant-numeric: tabular-nums; min-width: 1.6em; }
+.chao-nhan { display: flex; flex-direction: column; line-height: 1.35; }
+.chao-thanh-thoi { margin: 0; }
+@media (max-width: 600px) { .chao-hinh { width: 52px; height: 52px; } .chao-luoi { grid-template-columns: 1fr; } }
 /* ===== XP-UI4 — Giao diện thứ 2 "Teal – Mint" (Stitch AeroPulse). Mặc định vẫn là "Giấy – tím" =====
    Chỉ khai báo biến + vài luật riêng dưới html[data-giao-dien="teal-mint"] (app.js đặt luôn data-theme cùng giá trị).
    Tương phản: #2C98A0 trên trắng chỉ 3.44:1 nên CHỈ dùng cho viền/biểu tượng/khối lớn; nút chính + chữ nhỏ màu chủ đạo dùng #237A81 (5.03:1 trên trắng, 4.56:1 trên #DEF9FA).

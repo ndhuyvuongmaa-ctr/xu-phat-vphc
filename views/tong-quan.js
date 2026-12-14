@@ -1,6 +1,8 @@
 // Tổng hợp số liệu (màn mặc định) — kiểu dashboard theo bản Stitch: 4 thẻ số liệu, biểu đồ xu hướng 6 kỳ,
 // phân bổ theo đơn vị, bộ lọc + danh sách hồ sơ trong kỳ, hoạt động gần đây.
 // Chỉ tính từ dữ liệu đã đọc được + bao-cao/dem.js — không thêm bảng/hàm SQL, không số liệu trang trí.
+import { khoiChao } from './chao.js';
+import { hoSoTraLaiConMo } from '../chao.js';
 import { thongKeLinhVuc } from '../linh-vuc.js';
 import { h, xoa, dat, tienVN, gioVN, dauTrang, bieuTuong, svg } from '../dom.js';
 import { chuanHoaVu, gopLanNop, kyThang, ngayVN, ngayXepKy, tinhBieu01, tongHopNhanh, dsDangXuLy, trongKy, taoKy, kyLienTruoc } from '../bao-cao/index.js';
@@ -78,7 +80,7 @@ export async function hien(ctx, main) {
     } else { nay = tinh(x); truoc = tinh(lui(x)); }
     chuThich.textContent = `Đang xem: ${khoang ? 'khoảng tự chọn' : `kỳ tháng ${x.t}/${x.n}`} từ ngày ${ngayVN(nay.ky.tu)} đến ngày ${ngayVN(nay.ky.den)}${khoang ? ` · so sánh với khoảng cùng độ dài liền trước (${ngayVN(truoc.ky.tu)} – ${ngayVN(truoc.ky.den)})` : ''}.`;
     const cho = dsDN.filter((d) => d.trang_thai === 'cho');
-    const traLai = dsDN.filter((d) => d.trang_thai === 'tra_lai');
+    const traLai = hoSoTraLaiConMo(dsDN);   // XP-CHAO-1: hồ sơ đã gửi lại thì không còn tính
     const dang = dsDangXuLy(dsVu, nay.ky);
     const tyLeThu = nay.th.tong.tong_phat ? Math.min(100, Math.round((nay.th.tong.da_thu / nay.th.tong.tong_phat) * 100)) : 0;
 
@@ -234,6 +236,7 @@ export async function hien(ctx, main) {
   chonKy.addEventListener('change', () => { tuO.value = ''; denO.value = ''; trang = 0; ve(); });
   [tuO, denO].forEach((o) => o.addEventListener('change', () => { trang = 0; ve(); }));   // thiếu một ô thì nhắc chọn đủ, không giữ số của khoảng cũ
   main.append(
+    khoiChao(ctx),   // XP-CHAO: lời chào + việc cần làm, giọng theo vai
     h('div', { class: 'dau-man' },
       dauTrang('Phòng Pháp chế · Cảng vụ HKMT', laNguoiNhap ? `Tổng hợp số liệu — đơn vị ${ctx.nguoi.don_vi}` : 'Tổng hợp số liệu vi phạm hành chính',
         'Số liệu tính trực tiếp từ sổ theo dõi; vụ đã huỷ không tính.'),

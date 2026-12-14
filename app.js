@@ -27,8 +27,8 @@ const MAN_HINH = {
   thanh_phan: { nhan: 'Kho thành phần',           nhom: 'cai_dat', vai: ['quan_tri'],                              tai: () => import('./views/thanh-phan.js') },   // XP-UI6: chỉ quản trị
 };
 const NHOM = [
+  { ma: 'tong', nhan: 'Tổng hợp số liệu', ngan: 'Tổng hợp' },   // XP-CHAO: đứng đầu (màn này có lời chào)
   { ma: 'nhap', nhan: 'Nhập liệu hồ sơ', ngan: 'Nhập liệu' },
-  { ma: 'tong', nhan: 'Tổng hợp số liệu', ngan: 'Tổng hợp' },
   { ma: 'bao_cao', nhan: 'Báo cáo', ngan: 'Báo cáo' },
   { ma: 'cai_dat', nhan: 'Cài đặt hệ thống', ngan: 'Cài đặt' },
 ];
