@@ -1,8 +1,9 @@
 // Hồ sơ đơn vị đã gửi (XP-R2-2, chữ trung tính): Đã gửi / Đã nhận / Cần bổ sung (kèm lý do) và rút hồ sơ chưa được nhận.
-import { h, gioVN, dauTrang } from '../dom.js';
+import { h, gioVN, ngayVN, dauTrang } from '../dom.js';
 import { NHAN_LOAI_DV as NHAN_LOAI_DN, NHAN_TRANG_THAI_DV as NHAN_TRANG_THAI_DN, NHAN } from '../truong.js';
 import { moFormDeNghi } from '../form-de-nghi.js';
 import { gopLanNop } from '../bao-cao/index.js';
+import { lanGuiLai } from '../chao.js';
 
 const LOP = { cho: 'cho', da_duyet: 'tot', tra_lai: 'xau', rut: '' };
 
@@ -33,7 +34,8 @@ export async function hien(ctx, main) {
         h('td', { class: 'tt' }, h('span', { class: `nhan ${LOP[d.trang_thai]}` }, NHAN_TRANG_THAI_DN[d.trang_thai]),
           d.trang_thai === 'tra_lai' ? h('div', { class: 'hop loi' }, `Cần bổ sung: ${d.ly_do_tra_lai}`) : null,
           d.canh_bao?.length && d.trang_thai === 'cho' ? h('div', { class: 'nhat' }, `Cảnh báo: ${d.canh_bao.join('; ')}`) : null),
-        h('td', {}, d.trang_thai === 'tra_lai' && d.loai !== 'huy' ? h('button', { class: 'nho chinh', onclick: () => guiLai(d) }, 'Sửa & gửi lại') : null,
+        h('td', {}, d.trang_thai === 'tra_lai' && d.loai !== 'huy'
+          ? (lanGuiLai(d, ds) ? h('span', { class: 'nhat' }, `Đã gửi lại ngày ${gioVN(lanGuiLai(d, ds).gui_luc).slice(0, 10)}`) : h('button', { class: 'nho chinh', onclick: () => guiLai(d) }, 'Sửa & gửi lại')) : null,   // tránh gửi trùng
           d.trang_thai === 'cho' ? h('button', { class: 'nho', onclick: async () => {
           if (!(await ctx.xacNhan('Rút hồ sơ', `Rút hồ sơ "${NHAN_LOAI_DN[d.loai].toLowerCase()}" này? Bạn có thể sửa và gửi lại sau.`, 'Rút hồ sơ'))) return;
           if (await ctx.thucHien(() => ctx.api.rpc('rut_de_nghi', { p_id: d.id })) !== undefined) { ctx.thongBao('Đã rút hồ sơ. Bạn có thể sửa và gửi lại.'); ctx.lamMoi(); }

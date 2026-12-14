@@ -66,6 +66,6 @@ export async function hien(ctx, main) {
     h('div', { class: 'hang' }, ngayO, tenO, h('button', { class: 'chinh', onclick: () => ngayO.value ? ghi('luu_ngay_nghi', { p_ngay: ngayO.value, p_ten: tenO.value }, 'Đã lưu ngày nghỉ.') : ctx.thongBao('Chọn ngày', 'loi') }, '+ Thêm ngày nghỉ')),
     h('div', { class: 'hang' }, nhieuO, h('button', { onclick: nhapNhieu }, 'Nhập nhiều ngày')),
     h('h3', {}, 'Mail nhắc theo đơn vị'),
-    h('p', { class: 'nhat' }, laQT ? 'Mỗi đơn vị một mail (gửi tới các tài khoản đang dùng của đơn vị), chị Quỳnh một mail tổng. Chỉ gửi khi có hạn. Mail không có tên người vi phạm hay số tiền. Mặc định TẮT — bật cho từng đơn vị.' : 'Chỉ quản trị bật/tắt.'),
+    h('p', { class: 'nhat' }, laQT ? 'Mỗi đơn vị một mail (gửi tới các tài khoản đang dùng của đơn vị), Quỳnh một mail tổng. Chỉ gửi khi có hạn. Mail không có tên người vi phạm hay số tiền. Mặc định TẮT — bật cho từng đơn vị.' : 'Chỉ quản trị bật/tắt.'),
     h('div', { class: 'hang' }, (ctx.donVi || []).map((d) => { const bat = !!dsMail.find((x) => x.don_vi === d.ma)?.bat; return h('label', {}, h('input', { type: 'checkbox', checked: bat, disabled: !laQT, 'aria-label': `Mail nhắc ${d.ma}`, onchange: (ev) => ghi('dat_nhac_mail_don_vi', { p_don_vi: d.ma, p_bat: ev.target.checked }, `Mail nhắc ${d.ma}: ${ev.target.checked ? 'BẬT' : 'TẮT'}.`) }), ` ${d.ma}  `); }))));
 }

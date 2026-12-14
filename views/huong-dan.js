@@ -7,7 +7,7 @@ export const HUONG_DAN = {
     muc: [
       ['Thêm một vụ việc', ['Vào "Nhập liệu hồ sơ" → "Hồ sơ vi phạm" → bấm "+ Thêm vụ việc".', 'Điền các ô, ô nào nhập sai hệ báo ngay. Bấm "Gửi hồ sơ": hồ sơ vào mục "Hồ sơ đã gửi" chờ pháp chế duyệt.', 'Hồ sơ chỉ vào sổ sau khi pháp chế nhận. Bị trả lại thì sửa rồi gửi lại.']],
       ['Nhập nhiều vụ từ file Excel', ['Bấm "Tải file mẫu", điền mỗi vụ một dòng (xoá dòng ví dụ), lưu file.', 'Bấm "Nhập từ file", chọn file. Dòng lỗi tô đỏ kèm lý do — sửa trong Excel rồi chọn lại.', 'Bấm gửi: mỗi dòng thành một hồ sơ chờ duyệt.']],
-      ['Phụ lục tháng', ['Vào "Phụ lục tháng": nhập kế hoạch kiểm tra (Phụ lục 1), cuộc kiểm tra đã làm (Phụ lục 2), đề cương tiếp công dân.', 'Cũng có thể dùng "Tải file mẫu / Nhập từ file / Xuất Excel" cho cả ba phần cùng lúc.', 'Xong thì bấm "Gửi phụ lục kỳ này". Đã gửi thì không sửa được cho đến khi chị Quỳnh trả lại; kỳ đã khoá thì liên hệ chị Quỳnh.']],
+      ['Phụ lục tháng', ['Vào "Phụ lục tháng": nhập kế hoạch kiểm tra (Phụ lục 1), cuộc kiểm tra đã làm (Phụ lục 2), đề cương tiếp công dân.', 'Cũng có thể dùng "Tải file mẫu / Nhập từ file / Xuất Excel" cho cả ba phần cùng lúc.', 'Xong thì bấm "Gửi phụ lục kỳ này". Đã gửi thì không sửa được cho đến khi Quỳnh trả lại; kỳ đã khoá thì liên hệ Quỳnh.']],
       ['Sắp đến hạn', ['Mục "Sắp đến hạn" (nếu đã bật) cho biết vụ nào của đơn vị mình sắp hoặc đã quá hạn xử lý.']],
     ],
   },

@@ -11,9 +11,10 @@ export function buoi(gio) {
 const NHAN_BUOI = { sang: 'Chào buổi sáng', trua: 'Chào buổi trưa', chieu: 'Chào buổi chiều', toi: 'Chào buổi tối' };
 export const loiChao = (gio) => NHAN_BUOI[buoi(gio)];
 
-/** Tên để gọi: tên tài khoản, không có thì phần trước @ của email. */
+/** Tên để gọi: bỏ phần chức danh sau " - " / " (" và từ xưng hô đứng đầu ("Chị Quỳnh - pháp chế" → "Quỳnh"); không có tên thì phần trước @. */
 export function tenGoi(nguoi) {
-  const ten = String(nguoi?.ten ?? '').trim();
+  const goc = String(nguoi?.ten ?? '').normalize('NFC').split(/\s+[-–—]\s+|\s*\(/)[0].trim();
+  const ten = goc.replace(/^(?:chị|anh|em|cô|chú|bác|ông|bà)\s+/iu, '').trim();
   return ten || String(nguoi?.email ?? '').split('@')[0].trim();
 }
 
@@ -22,30 +23,18 @@ const hai = (n) => String(n).padStart(2, '0');
 export const ngayHomNay = (d) => `${THU[d.getDay()]}, ngày ${hai(d.getDate())}/${hai(d.getMonth() + 1)}/${d.getFullYear()}`;
 
 export const CAU_NHAN = [
-  'Nhớ uống một ly nước trước khi bắt đầu nhé.',
-  'Làm xong một việc nhỏ cũng là một niềm vui.',
-  'Mắt mỏi thì nhìn ra xa một chút, sổ vẫn chờ bạn.',
-  'Cảm ơn bạn đã nhập số liệu đều đặn — cả đội nhẹ việc hơn nhiều.',
-  'Hít một hơi thật sâu, mình làm từng việc một.',
-  'Số liệu gọn gàng hôm nay là đỡ vất vả cuối tháng.',
-  'Ngồi lâu rồi thì đứng dậy vươn vai một cái nhé.',
-  'Hôm nay cứ thong thả, cẩn thận là quý nhất.',
-  'Một nụ cười buổi sáng làm việc khó cũng dễ hơn.',
-  'Chỗ nào chưa chắc, hỏi đồng nghiệp một câu là xong.',
-  'Bạn đang làm tốt hơn bạn nghĩ đấy.',
-  'Lưu việc đang làm rồi hẵng đi pha cà phê.',
-  'Chúc bạn một ngày ít gián đoạn và nhiều tập trung.',
-  'Kiểm lại một lần, yên tâm cả tuần.',
-  'Đừng quên ăn trưa đúng giờ nhé.',
-  'Việc nhiều thì chia nhỏ, từng chút một là hết.',
-  'Một góc bàn gọn làm đầu óc cũng gọn theo.',
-  'Cảm ơn bạn vì đã để ý từng chi tiết.',
-  'Nghỉ mắt 20 giây, cổ vai cũng sẽ cảm ơn bạn.',
-  'Hôm nay có điều gì đó vui đang chờ bạn.',
-  'Cứ bình tĩnh, mọi việc rồi sẽ đâu vào đấy.',
-  'Làm việc chăm chỉ, nhớ về đúng giờ nữa nhé.',
-  'Một lời cảm ơn cho đồng đội cũng làm ngày ấm hơn.',
-  'Bắt đầu từ việc dễ nhất, đà sẽ tự đến.',
+  'Uống miếng nước rồi hẵng làm nha.',
+  'Hôm nay cứ từ từ thôi.',
+  'Mỏi mắt thì nghỉ chút đi.',
+  'Ngồi lâu rồi, đứng dậy vươn vai cái.',
+  'Xong việc này thì đi pha ly cà phê.',
+  'Ăn uống đúng bữa nha.',
+  'Hết giờ thì về, mai làm tiếp.',
+  'Cảm ơn vì lúc nào cũng kỹ.',
+  'Có gì vướng thì cứ hỏi nhau.',
+  'Chúc một ngày suôn sẻ.',
+  'Việc nhiều thì làm từng cái một.',
+  'Nhớ cười một cái nha.',
 ];
 /** Câu của ngày: cả ngày (theo giờ máy) giữ một câu, sang ngày mới đổi câu kế. */
 export function cauTheoNgay(d) {
@@ -53,7 +42,7 @@ export function cauTheoNgay(d) {
   return CAU_NHAN[soNgay % CAU_NHAN.length];
 }
 
-export const CAU_THA_LONG = 'Hôm nay chưa có việc gấp — chúc bạn một ngày nhẹ nhàng.';
+export const CAU_THA_LONG = 'Hôm nay chưa có việc gì gấp, thong thả nha.';
 export const CAU_KHONG_HO_SO = 'Hiện không có hồ sơ cần xử lý.';
 /** Đơn vị (người nhập) dùng giọng trang trọng; người duyệt / quản trị dùng giọng nhẹ nhàng. */
 export const trangTrong = (vai) => vai !== 'nguoi_duyet' && vai !== 'quan_tri';
@@ -75,13 +64,20 @@ export function loiMoDau(nguoi, bayGio, tenDonVi) {
  * Giới hạn đã chấp nhận (hiếm): gửi lại hồ sơ thêm mà đổi cả số biên bản thì dòng bị trả lại cũ vẫn bị tính.
  */
 export function hoSoTraLaiConMo(ds) {
+  const all = ds || [];
+  return all.filter((r) => r.trang_thai === 'tra_lai' && r.loai !== 'huy' && !lanGuiLai(r, all));
+}
+
+/** Lần gửi lại (chưa rút) SAU một hồ sơ sửa / thêm bị trả lại → lần mới nhất, không có → null. */
+export function lanGuiLai(r, ds) {
+  if (!r || r.loai === 'huy') return null;
   const soBB = (d) => String(d.du_lieu?.so_bb ?? '').normalize('NFC').trim().toLowerCase();
   const luc = (d) => new Date(d.gui_luc).getTime();
-  const all = ds || [];
-  return all.filter((r) => r.trang_thai === 'tra_lai' && r.loai !== 'huy' && !all.some((s) => s !== r && s.trang_thai !== 'rut' && luc(s) > luc(r)
+  const sau = (ds || []).filter((s) => s !== r && s.trang_thai !== 'rut' && luc(s) > luc(r)
     && (r.loai === 'them'
       ? s.loai === 'them' && s.don_vi === r.don_vi && !!soBB(r) && soBB(s) === soBB(r)
-      : !!r.vu_id && s.vu_id === r.vu_id)));
+      : !!r.vu_id && s.vu_id === r.vu_id));
+  return sau.sort((a, b) => luc(b) - luc(a))[0] || null;
 }
 
 /** Đếm số VỤ (không phải số hạn): vụ có ít nhất một hạn quá → "quá hạn", còn lại → "sắp đến". ds = kết quả danhSachHan. */
